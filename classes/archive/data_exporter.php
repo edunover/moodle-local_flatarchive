@@ -31,9 +31,16 @@ final class data_exporter {
      * @param \course_modinfo $modinfo Course structure
      * @param string $directory Destination
      * @param bool $includesettings Include activity settings snapshot
+     * @param participant_names $names Participant display policy for this archive
      * @return array Generated pages and course index item
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory, bool $includesettings = true): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        bool $includesettings = true,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/mod/data/lib.php');
         require_once($CFG->dirroot . '/mod/data/locallib.php');
@@ -81,11 +88,11 @@ final class data_exporter {
                 get_string('datanotapproved', 'local_flatarchive'),
                 'fa-data-unapproved'
             ) : '';
-            $list .= self::entry($data, $record, $fields, 'listtemplate', $entryfile, $status, $cm, $directory);
+            $list .= self::entry($data, $record, $fields, 'listtemplate', $entryfile, $status, $cm, $directory, $names);
             $body = \html_writer::tag('p', \html_writer::link($filename, get_string('backtodata', 'local_flatarchive')));
             $body .= $status;
-            $body .= self::entry($data, $record, $fields, 'singletemplate', $entryfile, '', $cm, $directory);
-            $body .= self::comments($cm, $data, $record);
+            $body .= self::entry($data, $record, $fields, 'singletemplate', $entryfile, '', $cm, $directory, $names);
+            $body .= self::comments($cm, $data, $record, $names);
             self::write($entryfile, $body, $data, $cm, $modinfo, $directory, $badges);
             $filenames[] = $entryfile;
         }
@@ -112,6 +119,7 @@ final class data_exporter {
      * @param string $status Approval badge for the list
      * @param \cm_info $cm Module
      * @param string $directory Destination
+     * @param participant_names $names Participant display policy for this archive
      * @return string Template HTML
      */
     private static function entry(
@@ -122,7 +130,8 @@ final class data_exporter {
         string $entryfile,
         string $status,
         \cm_info $cm,
-        string $directory
+        string $directory,
+        participant_names $names
     ): string {
         global $DB;
         // Unconfigured templates can be SQL NULL; use the same fallback as an empty template.
@@ -163,7 +172,7 @@ final class data_exporter {
             '##more##' => $more,
             '##moreurl##' => $entryfile,
             '##actionsmenu##' => $view === 'listtemplate' ? $more : '',
-            '##user##' => $user && !$user->deleted ? s(fullname($user)) : '',
+            '##user##' => $user && !$user->deleted ? s($names->display($user)) : '',
             '##timeadded##' => s(userdate($record->timecreated)),
             '##timemodified##' => s(userdate($record->timemodified)),
             '##tags##' => tags::render('mod_data', 'data_records', (int)$record->id),
@@ -232,9 +241,10 @@ final class data_exporter {
      * @param \cm_info $cm Module
      * @param \stdClass $data Database
      * @param \stdClass $record Entry
+     * @param participant_names $names Participant display policy for this archive
      * @return string Comments
      */
-    private static function comments(\cm_info $cm, \stdClass $data, \stdClass $record): string {
+    private static function comments(\cm_info $cm, \stdClass $data, \stdClass $record, participant_names $names): string {
         global $CFG, $DB;
         if (empty($CFG->usecomments) || !$data->comments) {
             return '';
@@ -250,7 +260,7 @@ final class data_exporter {
         $items = '';
         foreach ($comments as $comment) {
             $user = $DB->get_record('user', ['id' => $comment->userid]);
-            $author = $user && !$user->deleted ? s(fullname($user)) : '';
+            $author = $user && !$user->deleted ? s($names->display($user)) : '';
             $content = format_text($comment->content, $comment->format, ['context' => $context, 'filter' => false]);
             $items .= \html_writer::tag('li', $author . ' — ' . s(userdate($comment->timecreated)) . $content);
         }

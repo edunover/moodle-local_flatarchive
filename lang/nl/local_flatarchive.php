@@ -490,7 +490,8 @@ $string['archiveparticipantstatus'] = 'Inschrijvingsstatus';
 
 $string['activitynavigation'] = 'Activiteitsinstellingen en rapporten';
 
-$string['coursesettingshelp'] = 'Schakel Settings uit om cursus- en activiteitsinstellingen weg te laten. Reports betreft cursusrapporten; activiteitsrapporten blijven bij geselecteerde activiteiten.';
+$string['coursesettingshelp'] = 'Schakel Instellingen uit om cursus- en activiteitsinstellingen weg te laten. Rapporten betreft de cursusrapporten. Activiteitsrapporten volgen de geselecteerde activiteiten. ' .
+    'Schakel Deelnemers uit om namen op de gegenereerde pagina’s te vervangen door pseudoniemen. Controleer de inhoud van bijlagen voordat u het archief deelt.';
 
 $string['coursegrades'] = 'Cijfers';
 

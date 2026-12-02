@@ -28,18 +28,39 @@ final class layout {
      * Remap ZIP entries and links in generated documents without changing original attachments.
      *
      * @param array $files Archive paths mapped to workspace files
+     * @param participant_names $names Participant display policy for this archive
      * @return array Final archive paths mapped to workspace files
      */
-    public static function organise(array $files): array {
+    public static function organise(array $files, participant_names $names = new participant_names()): array {
         $destinations = [];
-        foreach ($files as $name => $path) {
-            $destinations[$name] = $name === 'index.html' ? $name : 'resources/' . $name;
+        $paths = ['' => ''];
+        $used = [];
+        foreach (array_keys($files) as $name) {
+            $parent = '';
+            foreach (explode('/', $name) as $part) {
+                $original = $parent === '' ? $part : $parent . '/' . $part;
+                if (!isset($paths[$original])) {
+                    $prefix = $parent === '' ? '' : $paths[$parent] . '/';
+                    $base = $prefix . $names->redact($part);
+                    $candidate = $base;
+                    // Distinct spellings may redact to the same file or directory name.
+                    for ($suffix = 2; isset($used[$candidate]); $suffix++) {
+                        $extension = pathinfo($base, PATHINFO_EXTENSION);
+                        $candidate = $extension === '' ? $base . '-' . $suffix :
+                            substr($base, 0, -strlen($extension) - 1) . '-' . $suffix . '.' . $extension;
+                    }
+                    $used[$candidate] = true;
+                    $paths[$original] = $candidate;
+                }
+                $parent = $original;
+            }
+            $destinations[$name] = $name === 'index.html' ? $name : 'resources/' . $paths[$name];
         }
         $result = [];
         foreach ($files as $name => $path) {
             // HTML attachments are user files, not generated archive navigation.
             if (str_ends_with($name, '.html') && !str_starts_with($name, 'files/') && !str_starts_with($name, 'shared/')) {
-                $html = self::rewrite(file_get_contents($path), $name, $destinations);
+                $html = self::rewrite(file_get_contents($path), $name, $destinations, $names);
                 \local_flatarchive_write_file($path, $html);
             }
             $result[$destinations[$name]] = $path;
@@ -53,9 +74,10 @@ final class layout {
      * @param string $html Generated document
      * @param string $source Old document path
      * @param array $destinations Old to new archive paths
+     * @param participant_names $names Participant display policy for this archive
      * @return string Updated document
      */
-    private static function rewrite(string $html, string $source, array $destinations): string {
+    private static function rewrite(string $html, string $source, array $destinations, participant_names $names): string {
         $dom = new \DOMDocument();
         $previous = libxml_use_internal_errors(true);
         try {
@@ -92,6 +114,7 @@ final class layout {
             html_safety::harden($dom);
             math_content::render($dom);
             appearance::decorate($dom, isset($destinations['shared/institution.css']));
+            $names->redact_document($dom);
             return $dom->saveHTML();
         } finally {
             libxml_clear_errors();

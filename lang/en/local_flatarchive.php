@@ -494,7 +494,8 @@ $string['archiveparticipantstatus'] = 'Enrolment status';
 
 $string['activitynavigation'] = 'Activity settings and reports';
 
-$string['coursesettingshelp'] = 'Deselect Settings to omit course and activity settings. Reports controls course reports; activity reports remain with selected activities.';
+$string['coursesettingshelp'] = 'Deselect Settings to omit course and activity settings. Reports controls course reports; activity reports remain with selected activities. ' .
+    'Clear Participants to replace names with pseudonyms in generated pages. Review the contents of attached files before sharing the archive.';
 
 $string['coursegrades'] = 'Grades';
 

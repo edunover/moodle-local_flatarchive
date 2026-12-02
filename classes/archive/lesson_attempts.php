@@ -32,9 +32,17 @@ final class lesson_attempts {
      * @param string $directory Output directory.
      * @param array $pages Authored pages keyed by ID.
      * @param array $answers Authored answers grouped by page ID.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Report index HTML and generated filenames.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory, array $pages, array $answers): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        array $pages,
+        array $answers,
+        participant_names $names = new participant_names()
+    ): array {
         global $DB;
         $context = \context_module::instance($cm->id);
         $heading = \html_writer::tag('h2', get_string('lessonattempts', 'local_flatarchive'));
@@ -72,9 +80,9 @@ final class lesson_attempts {
             }
             ksort($tries);
             foreach ($tries as $retry => $data) {
-                $title = fullname($user, has_capability('moodle/site:viewfullnames', $context)) . ' — ' .
+                $title = $names->display($user, has_capability('moodle/site:viewfullnames', $context)) . ' — ' .
                     get_string('lessonattemptnumber', 'local_flatarchive', $retry + 1);
-                $file = 'lesson-' . $cm->id . '-user-' . $user->id . '-attempt-' . ($retry + 1) . '.html';
+                $file = 'lesson-' . $cm->id . '-user-' . $names->file_id($user) . '-attempt-' . ($retry + 1) . '.html';
                 $body = \html_writer::tag('p', \html_writer::link(
                     'lesson-' . $cm->id . '.html',
                     get_string('backtolesson', 'local_flatarchive')

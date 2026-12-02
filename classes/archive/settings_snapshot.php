@@ -30,9 +30,10 @@ final class settings_snapshot {
      * @param array $items Course index entries
      * @param \course_modinfo $modinfo Course information
      * @param string $directory Archive root
+     * @param array $cmids Selection including explicitly selected empty subsections
      * @return array Updated items, files and optional course settings link
      */
-    public static function add(array $items, \course_modinfo $modinfo, string $directory): array {
+    public static function add(array $items, \course_modinfo $modinfo, string $directory, array $cmids = []): array {
         global $CFG;
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
         require_once($CFG->dirroot . '/local/flatarchive/archive_templates/page_template.php');
@@ -77,9 +78,15 @@ final class settings_snapshot {
             $filename = self::course($course, $directory);
             $files[$filename] = $directory . '/' . $filename;
             $courselink = \html_writer::tag('p', \html_writer::link($filename, self::label('archivesettings')));
-            foreach ($modinfo->get_section_info_all() as $section) {
-                if (!$section->uservisible) {
-                    continue;
+            $selected = array_fill_keys($cmids, true) + $items;
+            // Visit children first so a partial selection also includes each ancestor's settings.
+            foreach (array_reverse(selection::sections($modinfo)) as $entry) {
+                $section = $entry['info'];
+                if ($entry['owner']) {
+                    if (!isset($selected[$entry['owner']]) && !array_intersect_key($entry['modules'], $selected)) {
+                        continue;
+                    }
+                    $selected[$entry['owner']] = true;
                 }
                 $filename = self::section($section, $modinfo, $directory);
                 $files[$filename] = $directory . '/' . $filename;

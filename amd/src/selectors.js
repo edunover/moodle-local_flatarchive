@@ -53,7 +53,10 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
 
         [selectors.selectAll, selectors.deselectAll].forEach((selector, index) => {
             root.querySelector(selector).addEventListener('click', () => {
-                form.querySelectorAll(`${selectors.inputs}:not(:disabled), ${selectors.courseInputs}:not(:disabled)`).forEach(input => { input.checked = index === 0; });
+                form.querySelectorAll(`${selectors.inputs}:not(:disabled), ${selectors.courseInputs}:not(:disabled)`).forEach(input => {
+                    input.checked = index === 0;
+                    input.indeterminate = false;
+                });
             });
         });
 
@@ -84,14 +87,9 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
                 element.classList.add('text-muted');
                 element.appendChild(badge);
             };
-            (result.sections || []).forEach(section => {
-                const heading = document.createElement('h4');
-                heading.className = 'fa-section-title h5';
-                heading.textContent = section.name;
-                if (!section.visible) {
-                    addHidden(heading);
-                }
-                tree.appendChild(heading);
+            const sections = result.sections || [];
+            const byId = new Map(sections.map(section => [section.id, section]));
+            const renderModules = (section, container) => {
                 section.modules.forEach(item => {
                     const label = document.createElement('label');
                     label.className = 'fa-item';
@@ -123,8 +121,43 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
                         checkbox.setAttribute('aria-describedby', reason.id);
                         label.appendChild(reason);
                     }
-                    tree.appendChild(label);
+                    const child = byId.get(item.childsectionid);
+                    if (!child || !item.childsectionid) {
+                        container.appendChild(label);
+                        return;
+                    }
+                    const group = document.createElement('fieldset');
+                    group.className = 'fa-subsection';
+                    const legend = document.createElement('legend');
+                    legend.className = 'h6';
+                    legend.appendChild(label);
+                    group.appendChild(legend);
+                    const contents = document.createElement('div');
+                    group.appendChild(contents);
+                    renderModules(child, contents);
+                    const children = [...contents.querySelectorAll(selectors.inputs)].filter(input => !input.disabled);
+                    checkbox.addEventListener('change', () => {
+                        for (const input of children) {
+                            input.checked = checkbox.checked;
+                            input.indeterminate = false;
+                        }
+                    });
+                    contents.addEventListener('change', () => {
+                        checkbox.checked = children.every(input => input.checked);
+                        checkbox.indeterminate = !checkbox.checked && children.some(input => input.checked || input.indeterminate);
+                    });
+                    container.appendChild(group);
                 });
+            };
+            sections.filter(section => !section.owner).forEach(section => {
+                const heading = document.createElement('h4');
+                heading.className = 'fa-section-title h5';
+                heading.textContent = section.name;
+                if (!section.visible) {
+                    addHidden(heading);
+                }
+                tree.appendChild(heading);
+                renderModules(section, tree);
             });
             ready = Boolean(form.querySelector(`${selectors.inputs}:not(:disabled), ${selectors.courseInputs}:not(:disabled)`));
             status.textContent = ready ? strings.status_idle : strings.noresources;

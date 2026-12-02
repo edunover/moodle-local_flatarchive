@@ -39,13 +39,15 @@ final class course_reports {
      * @param string $directory Workspace
      * @param int $snapshot Export timestamp
      * @param array $options Selected course sections
+     * @param participant_names|null $names Participant display policy for this archive
      * @return array Files and rendered index entries
      */
     public static function write(
         \course_modinfo $modinfo,
         string $directory,
         int $snapshot,
-        array $options = ['participants', 'grades', 'reports']
+        array $options = ['participants', 'grades', 'reports'],
+        ?participant_names $names = null
     ): array {
         global $CFG;
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
@@ -54,6 +56,7 @@ final class course_reports {
         $course = $modinfo->get_course();
         $context = \context_course::instance($course->id);
         require_capability('local/flatarchive:archive', $context);
+        $names ??= participant_names::for_course($context, $options);
         $group = self::group($course);
         $files = [];
         $entries = [];
@@ -79,7 +82,7 @@ final class course_reports {
                 }
                 continue;
             }
-            $body = self::$type($modinfo, $group, $snapshot);
+            $body = self::$type($modinfo, $group, $snapshot, $names);
             $filename = 'report-' . $type . '.html';
             $scope = get_string('reportsallgroups', 'local_flatarchive');
             if ($group) {
@@ -130,9 +133,15 @@ final class course_reports {
      * @param \course_modinfo $modinfo Course
      * @param int $group Selected group
      * @param int $snapshot Export timestamp
+     * @param participant_names|null $names Participant display policy for this archive
      * @return string Escaped participant table
      */
-    private static function participants(\course_modinfo $modinfo, int $group, int $snapshot): string {
+    private static function participants(
+        \course_modinfo $modinfo,
+        int $group,
+        int $snapshot,
+        participant_names $names
+    ): string {
         $context = \context_course::instance($modinfo->get_course_id());
         $fields = 'u.id, u.deleted, ' . implode(', ', \core_user\fields::get_name_fields());
         $users = get_enrolled_users($context, '', $group, $fields, 'u.lastname, u.firstname, u.id');
@@ -149,7 +158,7 @@ final class course_reports {
                 $roles[$role->id] = html_entity_decode(strip_tags(role_get_name($role, $context)), ENT_QUOTES, 'UTF-8');
             }
             $active = is_enrolled($context, $user, '', true);
-            $rows[] = [fullname($user, has_capability('moodle/site:viewfullnames', $context)),
+            $rows[] = [$names->display($user, has_capability('moodle/site:viewfullnames', $context)),
                 $roles ? implode(', ', $roles) : '—',
                 get_string($active ? 'archiveparticipantactive' : 'archiveparticipantinactive', 'local_flatarchive')];
         }
@@ -193,9 +202,10 @@ final class course_reports {
      * @param \course_modinfo $modinfo Course
      * @param int $group Group
      * @param int $snapshot Timestamp
+     * @param participant_names|null $names Participant display policy for this archive
      * @return string Report body
      */
-    private static function grades(\course_modinfo $modinfo, int $group, int $snapshot): string {
+    private static function grades(\course_modinfo $modinfo, int $group, int $snapshot, participant_names $names): string {
         global $CFG, $DB;
         require_once($CFG->libdir . '/gradelib.php');
         $course = $modinfo->get_course();
@@ -225,7 +235,7 @@ final class course_reports {
         }
         $rows = [];
         foreach (self::users($course, $group) as $user) {
-            $row = [fullname($user, has_capability('moodle/site:viewfullnames', $context))];
+            $row = [$names->display($user, has_capability('moodle/site:viewfullnames', $context))];
             foreach ($items as $item) {
                 $grade = $item->get_grade($user->id, false);
                 $value = $grade->finalgrade;
@@ -249,9 +259,10 @@ final class course_reports {
      * @param \course_modinfo $modinfo Course
      * @param int $group Group
      * @param int $snapshot Timestamp
+     * @param participant_names|null $names Participant display policy for this archive
      * @return string Report body
      */
-    private static function completion(\course_modinfo $modinfo, int $group, int $snapshot): string {
+    private static function completion(\course_modinfo $modinfo, int $group, int $snapshot, participant_names $names): string {
         global $DB;
         $course = $modinfo->get_course();
         $info = new \completion_info($course);
@@ -266,7 +277,7 @@ final class course_reports {
         $rows = [];
         foreach (self::users($course, $group, true) as $user) {
             $record = $DB->get_record('course_completions', ['course' => $course->id, 'userid' => $user->id]);
-            $row = [fullname($user), self::completed((int)($record->timecompleted ?? 0))];
+            $row = [$names->display($user), self::completed((int)($record->timecompleted ?? 0))];
             foreach ($criteria as $criterion) {
                 $completion = $info->get_user_completion($user->id, $criterion);
                 $row[] = self::completed((int)$completion->timecompleted);
@@ -281,9 +292,10 @@ final class course_reports {
      * @param \course_modinfo $modinfo Course
      * @param int $group Group
      * @param int $snapshot Timestamp
+     * @param participant_names|null $names Participant display policy for this archive
      * @return string Report body
      */
-    private static function progress(\course_modinfo $modinfo, int $group, int $snapshot): string {
+    private static function progress(\course_modinfo $modinfo, int $group, int $snapshot, participant_names $names): string {
         $course = $modinfo->get_course();
         $info = new \completion_info($course);
         if (!$info->is_enabled()) {
@@ -297,7 +309,7 @@ final class course_reports {
         $states = [0 => 'reportsincomplete', 1 => 'reportscomplete', 2 => 'reportspassed', 3 => 'reportsfailed'];
         $rows = [];
         foreach (self::users($course, $group, true) as $user) {
-            $row = [fullname($user)];
+            $row = [$names->display($user)];
             foreach ($activities as $cm) {
                 $data = $info->get_data($cm, true, $user->id);
                 $state = $states[(int)$data->completionstate] ?? 'reportsincomplete';
@@ -314,9 +326,15 @@ final class course_reports {
      * @param \course_modinfo $modinfo Course
      * @param int $group Group
      * @param int $snapshot Timestamp
+     * @param participant_names|null $names Participant display policy for this archive
      * @return string Report body
      */
-    private static function participation(\course_modinfo $modinfo, int $group, int $snapshot): string {
+    private static function participation(
+        \course_modinfo $modinfo,
+        int $group,
+        int $snapshot,
+        participant_names $names
+    ): string {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/report/participation/locallib.php');
         $logtable = report_participation_get_log_table_name();
@@ -347,7 +365,7 @@ final class course_reports {
                     continue;
                 }
                 $count = $counts[$user->id] ?? null;
-                $rows[] = [fullname($user), $cm->name, (string)($count->views ?? 0), (string)($count->posts ?? 0)];
+                $rows[] = [$names->display($user), $cm->name, (string)($count->views ?? 0), (string)($count->posts ?? 0)];
             }
         }
         return $body . self::table([get_string('fullname'), get_string('activity'),

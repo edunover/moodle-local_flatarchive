@@ -30,9 +30,15 @@ final class glossary_exporter {
      * @param \cm_info $cm Glossary module.
      * @param \course_modinfo $modinfo Course structure.
      * @param string $directory Archive directory.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Index item, index filename and all generated HTML filenames.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
         require_once($CFG->dirroot . '/local/flatarchive/archive_templates/page_template.php');
@@ -82,7 +88,7 @@ final class glossary_exporter {
                     get_string('backtoglossary', 'local_flatarchive')
                 ));
                 $body .= \html_writer::tag('p', get_string('glossaryauthor', 'local_flatarchive') . ': ' .
-                    s(self::author((int)$entry->userid)));
+                    s(self::author((int)$entry->userid, $names)));
                 $body .= tags::render('mod_glossary', 'glossary_entries', (int)$entry->id);
                 $body .= format_text($definition, $entry->definitionformat, ['context' => $filecontext, 'filter' => false]);
                 $aliases = $DB->get_fieldset_select('glossary_alias', 'alias', 'entryid = ?', [$entry->id]);
@@ -118,7 +124,7 @@ final class glossary_exporter {
                     $body .= \html_writer::tag('h2', get_string('glossaryattachments', 'local_flatarchive'));
                     $body .= \html_writer::tag('ul', $links);
                 }
-                $body .= self::comments($cm, $context, $glossary, (int)$entry->id);
+                $body .= self::comments($cm, $context, $glossary, (int)$entry->id, $names);
                 $html = \local_flatarchive_render_page_template(
                     $modinfo->get_course(),
                     $cm,
@@ -154,16 +160,17 @@ final class glossary_exporter {
      * Resolve a display name without exporting profile details or deleted identities.
      *
      * @param int $userid User ID.
+     * @param participant_names $names Participant display policy for this archive
      * @return string Display name.
      */
-    private static function author(int $userid): string {
+    private static function author(int $userid, participant_names $names): string {
         global $DB;
         $fields = 'id, deleted, ' . implode(', ', \core_user\fields::get_name_fields());
         $user = $DB->get_record('user', ['id' => $userid], $fields);
         if (!$user || $user->deleted) {
             return get_string('glossaryunknownauthor', 'local_flatarchive');
         }
-        return fullname($user);
+        return $names->display($user);
     }
 
     /**
@@ -173,13 +180,15 @@ final class glossary_exporter {
      * @param \context_module $context Selected context (not the attachment storage context).
      * @param \stdClass $glossary Glossary settings.
      * @param int $entryid Approved entry ID.
+     * @param participant_names $names Participant display policy for this archive
      * @return string Static comments section, or an empty string.
      */
     private static function comments(
         \cm_info $cm,
         \context_module $context,
         \stdClass $glossary,
-        int $entryid
+        int $entryid,
+        participant_names $names
     ): string {
         global $CFG, $DB;
         if (
@@ -212,7 +221,7 @@ final class glossary_exporter {
                 $date = \html_writer::tag('time', s(userdate($record->timecreated)), [
                     'datetime' => gmdate('Y-m-d\\TH:i:s\\Z', $record->timecreated),
                 ]);
-                $metadata = \html_writer::tag('p', s(self::author((int)$record->userid)) . ' — ' . $date);
+                $metadata = \html_writer::tag('p', s(self::author((int)$record->userid, $names)) . ' — ' . $date);
                 $text = format_text($record->content, $record->format, ['context' => $context, 'filter' => false]);
                 $items .= \html_writer::tag('li', $metadata . $text);
             }

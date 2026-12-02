@@ -30,9 +30,15 @@ final class assign_exporter {
      * @param \cm_info $cm Course module
      * @param \course_modinfo $modinfo Course structure
      * @param string $directory Archive workspace
+     * @param participant_names $names Participant display policy for this archive
      * @return array Generated documents and index entry
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB, $USER;
         require_once($CFG->dirroot . '/mod/assign/locallib.php');
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
@@ -85,7 +91,7 @@ final class assign_exporter {
                 ]);
                 $title = $assignment->is_blind_marking() ?
                     get_string('assignanonymous', 'local_flatarchive', $anonymousid ?: count($filenames)) :
-                    fullname($participant);
+                    $names->display($participant);
                 $report = self::report($assignment, $participant, $cm, $directory);
                 if ($report === '') {
                     continue;

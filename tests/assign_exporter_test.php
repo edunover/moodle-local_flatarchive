@@ -94,6 +94,14 @@ final class assign_exporter_test extends \advanced_testcase {
         $this->assertCount(2, $result['filenames']);
         $html = file_get_contents($directory . '/' . $result['filenames'][1]);
         $this->assertStringContainsString('Alice Example', $html);
+        $names = \local_flatarchive\archive\participant_names::for_course(\context_course::instance($course->id), []);
+        $masked = make_request_directory();
+        $export = assign_exporter::render($modinfo->get_cm($assignment->cmid), $modinfo, $masked, $names);
+        foreach ($export['filenames'] as $file) {
+            $document = file_get_contents($masked . '/' . $file);
+            $this->assertStringNotContainsString('Alice Example', $document);
+            $this->assertStringContainsString($names->display($student), $document);
+        }
         $this->assertStringContainsString('Response 0', $html);
         $this->assertStringContainsString('Response 1', $html);
         $this->assertStringContainsString('Feedback 1', $html);

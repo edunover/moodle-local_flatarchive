@@ -25,3 +25,9 @@
 .local-flatarchive .fa-export-status {
     white-space: normal;
 }
+
+.local-flatarchive .fa-subsection {
+    margin: .5rem 0;
+    padding-inline-start: 1rem;
+    border-inline-start: 2px solid currentColor;
+}

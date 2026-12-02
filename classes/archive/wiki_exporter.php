@@ -30,9 +30,15 @@ final class wiki_exporter {
      * @param \cm_info $cm Wiki module.
      * @param \course_modinfo $modinfo Course structure.
      * @param string $directory Archive directory.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Index item, index filename and all HTML filenames.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/mod/wiki/locallib.php');
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
@@ -85,7 +91,7 @@ final class wiki_exporter {
                 $label .= ' — ' . ($groupname ?: get_string('wikiunknowngroup', 'local_flatarchive'));
             }
             if ($space->userid) {
-                $label .= ' — ' . self::author((int)$space->userid);
+                $label .= ' — ' . self::author((int)$space->userid, $names);
             }
             $content .= \html_writer::tag('h2', s($label), ['id' => 'subwiki-' . $space->id]);
             $items = '';
@@ -141,7 +147,7 @@ final class wiki_exporter {
                 get_string('backtowiki', 'local_flatarchive')
             ));
             $body .= \html_writer::tag('p', get_string('wikilastauthor', 'local_flatarchive') . ': ' .
-                s(self::author((int)$version->userid)) . ' — ' . \html_writer::tag(
+                s(self::author((int)$version->userid, $names)) . ' — ' . \html_writer::tag(
                     'time',
                     s(userdate($version->timecreated)),
                     ['datetime' => gmdate('Y-m-d\TH:i:s\Z', $version->timecreated)]
@@ -153,7 +159,7 @@ final class wiki_exporter {
                 'context' => $context, 'filter' => false, 'allowid' => true,
             ]);
             $body .= tags::render('mod_wiki', 'wiki_pages', (int)$page->id);
-            $body .= self::comments($page, $cm, $context);
+            $body .= self::comments($page, $cm, $context, $names);
             $body = self::rewrite($body, $page, $cm, $context, $spaces, $pages, $map);
             $html = \local_flatarchive_render_page_template($modinfo->get_course(), $cm, $page->title, $body, '', $badges);
             \local_flatarchive_write_file($directory . '/' . $map[$page->id], $html);
@@ -169,12 +175,13 @@ final class wiki_exporter {
      * Resolve names without including profile fields or deleted identities.
      *
      * @param int $id User ID.
+     * @param participant_names $names Participant display policy for this archive
      * @return string Display name.
      */
-    private static function author(int $id): string {
+    private static function author(int $id, participant_names $names): string {
         global $DB;
         $user = $DB->get_record('user', ['id' => $id], 'id, deleted, ' . implode(', ', \core_user\fields::get_name_fields()));
-        return !$user || $user->deleted ? get_string('wikiunknownauthor', 'local_flatarchive') : fullname($user);
+        return !$user || $user->deleted ? get_string('wikiunknownauthor', 'local_flatarchive') : $names->display($user);
     }
 
     /**
@@ -183,9 +190,15 @@ final class wiki_exporter {
      * @param \stdClass $page Wiki page.
      * @param \cm_info $cm Module.
      * @param \context_module $context Module context.
+     * @param participant_names $names Participant display policy for this archive
      * @return string Static comments.
      */
-    private static function comments(\stdClass $page, \cm_info $cm, \context_module $context): string {
+    private static function comments(
+        \stdClass $page,
+        \cm_info $cm,
+        \context_module $context,
+        participant_names $names
+    ): string {
         global $CFG, $DB;
         if (empty($CFG->usecomments) || !has_capability('mod/wiki:viewcomment', $context)) {
             return '';
@@ -212,7 +225,7 @@ final class wiki_exporter {
                 $date = \html_writer::tag('time', s(userdate($comment->timecreated)), [
                     'datetime' => gmdate('Y-m-d\TH:i:s\Z', $comment->timecreated),
                 ]);
-                $items .= \html_writer::tag('li', \html_writer::tag('p', s(self::author((int)$comment->userid)) .
+                $items .= \html_writer::tag('li', \html_writer::tag('p', s(self::author((int)$comment->userid, $names)) .
                     ' — ' . $date) . $text);
             }
         } finally {

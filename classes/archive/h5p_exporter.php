@@ -30,9 +30,15 @@ final class h5p_exporter {
      * @param \cm_info $cm Activity.
      * @param \course_modinfo $modinfo Course structure.
      * @param string $directory Archive directory.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Main page, generated pages and index entry.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
         require_once($CFG->dirroot . '/local/flatarchive/archive_templates/page_template.php');
@@ -123,7 +129,7 @@ final class h5p_exporter {
         }
         $body .= $renderer->credits($package->metadata);
         $body .= self::configuration($params);
-        $body .= self::attempts($cm, $modinfo, $directory, $filename, $filenames);
+        $body .= self::attempts($cm, $modinfo, $directory, $filename, $filenames, $names);
         self::write($cm, $modinfo, $directory, $filename, $cm->name, $body);
         $filenames[] = $filename;
         $badges = \local_flatarchive_visibility_badges($cm, $modinfo);
@@ -161,6 +167,7 @@ final class h5p_exporter {
      * @param string $directory Archive directory.
      * @param string $main Main page.
      * @param array $filenames Generated report pages.
+     * @param participant_names $names Participant display policy for this archive
      * @return string Links to historical reports.
      */
     private static function attempts(
@@ -168,7 +175,8 @@ final class h5p_exporter {
         \course_modinfo $modinfo,
         string $directory,
         string $main,
-        array &$filenames
+        array &$filenames,
+        participant_names $names
     ): string {
         global $DB, $PAGE;
         $manager = \mod_h5pactivity\local\manager::create_from_coursemodule($cm);
@@ -185,7 +193,8 @@ final class h5p_exporter {
                 if (!$report || !$report->get_user() || $report->get_user()->deleted) {
                     continue;
                 }
-                $title = fullname($report->get_user()) . ' — ' . get_string('h5pattempt', 'local_flatarchive', $record->attempt);
+                $title = $names->display($report->get_user()) . ' — ' .
+                    get_string('h5pattempt', 'local_flatarchive', $record->attempt);
                 $content = \html_writer::link($main, get_string('h5pback', 'local_flatarchive'));
                 $content .= \html_writer::tag('p', s(userdate($record->timecreated)));
                 $content .= self::score($record);

@@ -6,7 +6,7 @@
 
 `local_flatarchive` creates a portable, static HTML snapshot of selected course content. Extract the ZIP and open `index.html`; all other pages and assets are under `resources/`. It is a reading archive, **not a Moodle backup or restore format**.
 
-Current code version: **0.3.0-beta.2 / build 2026111106**, maturity **beta**. Minimum Moodle: **4.4**. The CI configuration covers Moodle 4.4–5.3 across their configured PHP versions; a configured matrix is not evidence that every run passed. See the [test runs](https://github.com/edunover/moodle-local_flatarchive/actions/workflows/tests.yml).
+Current code version: **0.3.0-beta.3 / build 2026120200**, maturity **beta**. Minimum Moodle: **4.4**. The CI configuration covers Moodle 4.4–5.3 across their configured PHP versions; a configured matrix is not evidence that every run passed. See the [test runs](https://github.com/edunover/moodle-local_flatarchive/actions/workflows/tests.yml).
 
 This second beta includes the fix for [issue #1](https://github.com/edunover/moodle-local_flatarchive/issues/1) (lessons with a `NULL` description) and [issue #2](https://github.com/edunover/moodle-local_flatarchive/issues/2) (multiple access restrictions in activity, section and Database settings). Restriction descriptions use Moodle's native formatter, then become escaped plain text with preserved AND/OR groupings and no live Moodle links. It also fixes [issue #3](https://github.com/edunover/moodle-local_flatarchive/issues/3): empty or `NULL` Database templates and CSS no longer prevent export. Missing list and single-entry templates use a readable field list with local navigation; existing templates and CSS are preserved, without modifying Moodle data. For [issue #4](https://github.com/edunover/moodle-local_flatarchive/issues/4), course settings now preserve the full category path from root to leaf (for example, `Institution › Faculty › Programme`). Category names are escaped static text, without links to the original Moodle site. The published beta.1 release remains unchanged.
 
@@ -14,7 +14,7 @@ For [issue #5](https://github.com/edunover/moodle-local_flatarchive/issues/5), n
 
 Release notes and targeted LaTeX/Compilatio checks: [0.3.0-beta.2 (FR/EN)](docs/RELEASE-0.3.0-beta.2.md).
 
-**Beta testers:** use a test Moodle instance and follow the [test guide](docs/BETA_TESTING.en.md). Download the installable ZIP from the [beta release](https://github.com/edunover/moodle-local_flatarchive/releases/tag/v0.3.0-beta.2), rather than GitHub’s automatic source archive.
+**Beta.3 testers** — Install `local_flatarchive-0.3.0-beta.3.zip` on your test site. [Test guide](docs/BETA_TESTING.en.md).
 
 ## Installation and use
 
@@ -26,7 +26,11 @@ Release notes and targeted LaTeX/Compilatio checks: [0.3.0-beta.2 (FR/EN)](docs/
 
 The successful generation POST redirects to `download.php`, a read-only confirmation page. Language changes and refreshes preserve the same session-owned ZIP and original expiry. Only the interface language changes; archive contents retain their export language. Expired or cleaned-up archives show the unavailable message.
 
-The selection page has a Course section with Settings, Participants, Grades and Reports selected by default. These options independently control course pages. Disabling Settings also disables activity settings, including Database settings. Activity reports remain attached to selected activities when course Reports is disabled. Course-only exports are supported; Select all/Deselect all applies to both course options and selectable activities.
+The selection page has a Course section with Settings, Participants, Grades and Reports selected by default. These options control which course pages are included. Disabling Settings also disables activity settings, including Database settings. Activity reports remain attached to selected activities when course Reports is disabled. Course-only exports are supported; Select all/Deselect all applies to both course options and selectable activities.
+
+Native Moodle subsections appear in their original course position. Select a subsection to include its accessible content, or select individual activities within it.
+
+Clearing **Participants** replaces participant names on generated pages with archive-local pseudonyms such as `flatarchive_anon_0001`. Each person keeps the same pseudonym across activities, grades and reports. Existing activity anonymity rules still apply. Recognised full-name mentions and matching filenames are also replaced. Review the contents of attachments, abbreviated signatures and other clues in free-text responses before sharing an archive.
 
 There is **no Composer installation, mPDF, Node.js, CDN or JavaScript player required to read the generated pages**. Node.js and Composer are used only by development/test tooling. The plugin's Moodle selection interface uses Moodle's AMD JavaScript loader.
 

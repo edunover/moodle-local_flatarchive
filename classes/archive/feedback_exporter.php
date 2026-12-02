@@ -34,9 +34,15 @@ final class feedback_exporter {
      * @param \cm_info $cm Feedback module.
      * @param \course_modinfo $modinfo Course structure.
      * @param string $directory Archive directory.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Generated filenames and course index item.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/mod/feedback/lib.php');
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
@@ -115,7 +121,7 @@ final class feedback_exporter {
                 }
                 $number++;
                 $title = get_string('feedbackresponse', 'local_flatarchive', $number);
-                $title .= ' — ' . ($anonymous ? get_string('anonymous', 'feedback') : fullname($user));
+                $title .= ' — ' . ($anonymous ? get_string('anonymous', 'feedback') : $names->display($user));
                 $responsefile = 'feedback-' . $cm->id . '-response-' . $number . '.html';
                 $body = \html_writer::tag('p', \html_writer::link(
                     $filename,

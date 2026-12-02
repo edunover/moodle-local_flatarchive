@@ -45,13 +45,15 @@ final class reports {
      * @param array $exports Successful exporter results indexed by course module ID
      * @param string $directory Workspace
      * @param array $options Selected course sections (activity reports remain with selected activities)
+     * @param participant_names|null $names Participant display policy for this archive
      * @return array Generated ZIP files and course index link
      */
     public static function write(
         \course_modinfo $modinfo,
         array $exports,
         string $directory,
-        array $options = ['participants', 'grades', 'reports']
+        array $options = ['participants', 'grades', 'reports'],
+        ?participant_names $names = null
     ): array {
         global $CFG;
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
@@ -59,7 +61,7 @@ final class reports {
         $course = $modinfo->get_course();
         require_capability('local/flatarchive:archive', \context_course::instance($course->id));
         $snapshot = time();
-        $result = course_reports::write($modinfo, $directory, $snapshot, $options);
+        $result = course_reports::write($modinfo, $directory, $snapshot, $options, $names);
         $body = \html_writer::tag('p', s(get_string('reportsscope', 'local_flatarchive')));
         $body .= \html_writer::tag('p', s(get_string('reportssnapshot', 'local_flatarchive', userdate($snapshot))));
         $body .= \html_writer::tag('h2', get_string('reportscourse', 'local_flatarchive'));

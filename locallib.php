@@ -188,34 +188,68 @@ function local_flatarchive_write_file(string $path, string $content): void {
  * @param course_modinfo $modinfo Course structure.
  * @param array $links Trusted rendered list items indexed by course module ID.
  * @param array $sectionlinks Trusted settings links indexed by section ID.
+ * @param array $cmids Selected module IDs, including empty subsections
+ * @param string $directory Archive workspace for embedded subsection summaries
  * @return array Sections containing selected resources or an authorised settings link.
  */
 function local_flatarchive_group_index_links(
     stdClass $course,
     course_modinfo $modinfo,
     array $links,
-    array $sectionlinks = []
+    array $sectionlinks = [],
+    array $cmids = [],
+    string $directory = ''
 ): array {
-    $result = [];
-    $sectionmodules = $modinfo->get_sections();
-    foreach ($modinfo->get_section_info_all() as $section) {
-        $selected = [];
-        foreach ($sectionmodules[$section->section] ?? [] as $cmid) {
-            if (isset($links[$cmid])) {
-                // The section status belongs to its heading in the course index.
-                $sectionbadge = '<span class="fa-vis-badge fa-vis-section">'
-                    . get_string('visibility_section_hidden', 'local_flatarchive') . '</span>';
-                $selected[] = str_replace($sectionbadge, '', $links[$cmid]);
+    $tree = \local_flatarchive\archive\selection::sections($modinfo);
+    $selected = array_fill_keys($cmids, true);
+    $badge = '<span class="fa-vis-badge fa-vis-section">'
+        . get_string('visibility_section_hidden', 'local_flatarchive') . '</span>';
+    $render = static function ($entry) use (&$render, $tree, $links, $sectionlinks, $selected, $badge, $course, $directory) {
+        $section = $entry['info'];
+        $items = [];
+        foreach ($entry['modules'] as $cmid => $childid) {
+            if ($childid) {
+                $child = $render($tree[$childid]);
+                if ($child !== null) {
+                    $items[] = $child;
+                }
+            } else if (isset($links[$cmid])) {
+                $items[] = str_replace($badge, '', $links[$cmid]);
             }
         }
-        if ($selected || isset($sectionlinks[$section->id])) {
-            $result[] = [
-                'id' => $section->id,
-                'name' => get_section_name($course, $section),
-                'visible' => (bool)$section->visible,
-                'links' => $selected,
-                'settingslink' => $sectionlinks[$section->id] ?? '',
-            ];
+        if (!$items && !isset($sectionlinks[$section->id]) && !isset($selected[$entry['owner']])) {
+            return null;
+        }
+        $summary = '';
+        if ($entry['owner'] && $directory !== '' && trim($section->summary ?? '') !== '') {
+            $context = context_course::instance($course->id);
+            $summary = local_flatarchive_copy_pluginfiles_and_rewrite(
+                $section->summary,
+                $context,
+                'course',
+                'section',
+                (int)$section->id,
+                $directory,
+                (int)$course->id
+            );
+            $summary = format_text($summary, $section->summaryformat, ['context' => $context, 'filter' => false]);
+        }
+        return [
+            'id' => $section->id,
+            'name' => get_section_name($course, $section),
+            'visible' => (bool)$section->visible,
+            'summary' => $summary,
+            'links' => $items,
+            'settingslink' => $sectionlinks[$section->id] ?? '',
+        ];
+    };
+    $result = [];
+    foreach ($tree as $entry) {
+        if (!$entry['owner']) {
+            $section = $render($entry);
+            if ($section !== null) {
+                $result[] = $section;
+            }
         }
     }
     return $result;

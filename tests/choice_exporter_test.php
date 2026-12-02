@@ -83,6 +83,14 @@ final class choice_exporter_test extends \advanced_testcase {
         $export = choice_exporter::render($info->get_cm($choice->cmid), $info, $directory);
         $html = file_get_contents($directory . '/' . $export['filename']);
         $this->assertStringContainsString('ChoicePerson Respondent', $html);
+        $names = \local_flatarchive\archive\participant_names::for_course(\context_course::instance($course->id), []);
+        $masked = make_request_directory();
+        $export = choice_exporter::render($info->get_cm($choice->cmid), $info, $masked, $names);
+        foreach ($export['filenames'] as $file) {
+            $document = file_get_contents($masked . '/' . $file);
+            $this->assertStringNotContainsString('ChoicePerson Respondent', $document);
+            $this->assertStringContainsString($names->display($student), $document);
+        }
         $this->assertStringContainsString('Été &amp; hiver', $html);
         $this->assertStringContainsString(get_string('choicemultiple', 'local_flatarchive'), $html);
         $this->assertSame(2, substr_count($html, get_string('choicecount', 'local_flatarchive', 1)));

@@ -45,6 +45,30 @@ async function setup(file, response = {sections}, error = null, courseOptions = 
 }
 
 for (const file of ['amd/src/selectors.js', 'amd/build/selectors.min.js']) {
+    test(`${file}: selecting a subsection or only some of its accessible children`, async t => {
+        const sample = sections[0].modules[0];
+        const ctx = await setup(file, {sections: [
+            {id: 5, owner: 0, name: 'Root', visible: true, modules: [
+                {...sample, cmid: 20, childsectionid: 8, name: 'Nested'},
+                {...sample, cmid: 24, name: 'After'}
+            ]},
+            {id: 8, owner: 20, name: 'Nested', visible: true, modules: [
+                {...sample, cmid: 21}, {...sample, cmid: 22}, {...sample, cmid: 23, selectable: false}
+            ]}
+        ]});
+        t.after(() => ctx.dom.window.close());
+        const input = id => ctx.document.querySelector(`input[value="${id}"]`);
+        const submitted = () => Array.from(new ctx.dom.window.FormData(ctx.document.querySelector('form')).getAll('cmid[]'));
+        assert.equal(input(21).closest('fieldset').querySelector('legend input'), input(20));
+        input(20).click();
+        assert.deepEqual(submitted(), ['20', '21', '22']);
+        input(21).click();
+        assert.deepEqual(submitted(), ['22']);
+        assert.equal(input(20).indeterminate, true);
+        ctx.document.querySelector('[data-action="selectall"]').click();
+        assert.equal(input(20).indeterminate, false);
+        assert.deepEqual(submitted(), ['20', '21', '22', '24']);
+    });
     test(`${file}: course-only export and course selection controls`, async t => {
         const ctx = await setup(file, {sections: []}, null, true);
         t.after(() => ctx.dom.window.close());

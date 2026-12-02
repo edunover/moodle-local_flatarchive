@@ -78,10 +78,11 @@ $modinfo = get_fast_modinfo($course);
 $cms = $modinfo->get_cms();
 
 // Validate the whole selection before creating any files.
-\local_flatarchive\archive\selection::validate($modinfo, $cmids);
+$cmids = \local_flatarchive\archive\selection::validate($modinfo, $cmids);
 $workspace = temporary_archive::create();
 $tempdir = $workspace['directory'];
 try {
+    $names = \local_flatarchive\archive\participant_names::for_course($context, $courseoptions);
     $sharedfolder = $tempdir . '/shared';
     mkdir($sharedfolder, 0755, true);
 
@@ -98,6 +99,11 @@ try {
 
     foreach ($cmids as $cmid) {
         $cm = $cms[$cmid];
+
+        if ($cm->modname === 'subsection') {
+            // Its section heading, summary and children are rendered together in the course index.
+            continue;
+        }
 
         $documenttypes = ['glossary', 'wiki', 'feedback', 'choice', 'forum', 'lesson', 'quiz',
             'data', 'url', 'assign', 'h5pactivity', 'workshop'];
@@ -117,9 +123,11 @@ try {
                 'workshop' => workshop_exporter::class,
             ];
             $exporter = $exporters[$cm->modname];
-            $export = $cm->modname === 'data'
-                ? data_exporter::render($cm, $modinfo, $tempdir, in_array('settings', $courseoptions, true))
-                : $exporter::render($cm, $modinfo, $tempdir);
+            $export = match ($cm->modname) {
+                'data' => data_exporter::render($cm, $modinfo, $tempdir, in_array('settings', $courseoptions, true), $names),
+                'url' => url_exporter::render($cm, $modinfo, $tempdir),
+                default => $exporter::render($cm, $modinfo, $tempdir, $names),
+            };
             $activityexports[$cmid] = $export;
             $indexitems[$cmid] = $export['item'];
             foreach ($export['filenames'] as $filename) {
@@ -166,7 +174,7 @@ try {
                 $pageinstance->contentformat,
                 ['context' => $pagecontext, 'filter' => false, 'noclean' => false]
             );
-            $pagefile = paths::stem($cm->name, 'page', (int)$cm->id) . '.html';
+            $pagefile = paths::stem($names->redact($cm->name), 'page', (int)$cm->id) . '.html';
             $pagepath = $tempdir . '/' . $pagefile;
             $badges = local_flatarchive_visibility_badges($cm, $modinfo);
             $html = local_flatarchive_render_page_template($course, $cm, $cm->name, $pagecontent, '', $badges);
@@ -179,7 +187,7 @@ try {
         }
 
         if ($cm->modname === 'book') {
-            $bookshortname = paths::stem($cm->name, 'book', (int)$cm->id);
+            $bookshortname = paths::stem($names->redact($cm->name), 'book', (int)$cm->id);
             $bookdir = $tempdir . '/' . $bookshortname;
             if (!is_dir($bookdir)) {
                 mkdir($bookdir, 0755, true);
@@ -212,7 +220,7 @@ try {
                     );
                     $chaptercontent = \local_flatarchive\archive\tags::render('mod_book', 'book_chapters', (int)$chapter->id)
                         . $chaptercontent;
-                    $chfile = paths::stem($chapter->title, 'chapter', (int)$chapter->id) . '.html';
+                    $chfile = paths::stem($names->redact($chapter->title), 'chapter', (int)$chapter->id) . '.html';
                     $chpath = $bookdir . '/' . $chfile;
                     $html = local_flatarchive_render_page_template(
                         $course,
@@ -256,10 +264,27 @@ try {
     }
 
     $settings = in_array('settings', $courseoptions, true)
-        ? \local_flatarchive\archive\settings_snapshot::add($indexitems, $modinfo, $tempdir)
+        ? \local_flatarchive\archive\settings_snapshot::add($indexitems, $modinfo, $tempdir, $cmids)
         : ['items' => $indexitems, 'files' => [], 'courselink' => '', 'sectionlinks' => []];
     $indexitems = $settings['items'];
     $zipfiles += $settings['files'];
+
+    $reports = \local_flatarchive\archive\reports::write($modinfo, $activityexports, $tempdir, $courseoptions, $names);
+    $zipfiles += $reports['files'];
+
+    $index = \local_flatarchive\archive\index_icons::add($indexitems, $modinfo, $tempdir);
+    $indexitems = $index['items'];
+    $zipfiles += $index['files'];
+    $sections = local_flatarchive_group_index_links($course, $modinfo, $indexitems, $settings['sectionlinks'], $cmids, $tempdir);
+    $indexhtml = local_flatarchive_render_index_template(
+        $course,
+        $courseid,
+        $sections,
+        $settings['courselink'],
+        $reports['link']
+    );
+    local_flatarchive_write_file($tempdir . '/index.html', $indexhtml);
+    $zipfiles['index.html'] = $tempdir . '/index.html';
 
     // Fichiers dans files/ (images, etc.) à inclure dans le ZIP.
     $filesdir = $tempdir . '/files';
@@ -276,26 +301,9 @@ try {
         }
     }
 
-    $reports = \local_flatarchive\archive\reports::write($modinfo, $activityexports, $tempdir, $courseoptions);
-    $zipfiles += $reports['files'];
+    $zipfiles = \local_flatarchive\archive\layout::organise($zipfiles, $names);
 
-    $index = \local_flatarchive\archive\index_icons::add($indexitems, $modinfo, $tempdir);
-    $indexitems = $index['items'];
-    $zipfiles += $index['files'];
-    $sections = local_flatarchive_group_index_links($course, $modinfo, $indexitems, $settings['sectionlinks']);
-    $indexhtml = local_flatarchive_render_index_template(
-        $course,
-        $courseid,
-        $sections,
-        $settings['courselink'],
-        $reports['link']
-    );
-    local_flatarchive_write_file($tempdir . '/index.html', $indexhtml);
-    $zipfiles['index.html'] = $tempdir . '/index.html';
-
-    $zipfiles = \local_flatarchive\archive\layout::organise($zipfiles);
-
-    $shortname = clean_filename(clean_param($course->shortname, PARAM_FILE)) ?: 'course_' . $courseid;
+    $shortname = clean_filename(clean_param($names->redact($course->shortname), PARAM_FILE)) ?: 'course_' . $courseid;
     $zipname = 'archive_' . $shortname . '_' . date('YmdHi') . '.zip';
     $zippath = $tempdir . '/archive.zip';
     $DB->get_field_sql('SELECT 1'); // Keepalive avant la création du ZIP.

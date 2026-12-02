@@ -34,9 +34,15 @@ final class lesson_exporter {
      * @param \cm_info $cm Module.
      * @param \course_modinfo $modinfo Course structure.
      * @param string $directory Destination.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Index item and generated HTML filenames.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
         require_once($CFG->dirroot . '/local/flatarchive/archive_templates/page_template.php');
@@ -137,7 +143,7 @@ final class lesson_exporter {
             $url = implode('/', array_map('rawurlencode', explode('/', $path)));
             $content .= \html_writer::tag('p', \html_writer::link($url, s($file->get_filename())));
         }
-        $reports = lesson_attempts::render($cm, $modinfo, $directory, $pages, $answers);
+        $reports = lesson_attempts::render($cm, $modinfo, $directory, $pages, $answers, $names);
         $content .= reports::anchor() . $reports['html'];
         $files = array_merge($files, $reports['files']);
         $content .= \html_writer::tag('h2', get_string('lessonend', 'local_flatarchive'), ['id' => 'end']);

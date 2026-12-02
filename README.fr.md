@@ -6,7 +6,7 @@
 
 `local_flatarchive` crée un instantané HTML statique et portable des contenus sélectionnés dans un cours. Extrayez le ZIP et ouvrez `index.html` ; les autres pages et fichiers se trouvent dans `resources/`. Il s’agit d’une archive de consultation, **pas d’un format de sauvegarde ou de restauration Moodle**.
 
-Version actuelle du code : **0.3.0-beta.2 / build 2026111106**, maturité **bêta**. Moodle minimum : **4.4**. La configuration d’intégration continue couvre Moodle 4.4 à 5.3 avec les versions PHP définies dans la matrice ; cette configuration ne prouve pas que chaque exécution a réussi. Consultez les [exécutions des tests](https://github.com/edunover/moodle-local_flatarchive/actions/workflows/tests.yml).
+Version actuelle du code : **0.3.0-beta.3 / build 2026120200**, maturité **bêta**. Moodle minimum : **4.4**. La configuration d’intégration continue couvre Moodle 4.4 à 5.3 avec les versions PHP définies dans la matrice ; cette configuration ne prouve pas que chaque exécution a réussi. Consultez les [exécutions des tests](https://github.com/edunover/moodle-local_flatarchive/actions/workflows/tests.yml).
 
 Cette deuxième bêta comprend les correctifs de l’[issue #1](https://github.com/edunover/moodle-local_flatarchive/issues/1) (leçons dont la description vaut `NULL`) et de l’[issue #2](https://github.com/edunover/moodle-local_flatarchive/issues/2) (restrictions d’accès multiples dans les paramètres des activités, sections et bases de données). Les restrictions sont mises en forme par Moodle, puis converties en texte échappé en conservant les regroupements ET/OU, sans liens actifs vers Moodle. Elle corrige aussi l’[issue #3](https://github.com/edunover/moodle-local_flatarchive/issues/3) : les modèles et le CSS vides ou `NULL` des bases de données ne bloquent plus l’export. Les modèles de liste et de fiche absents sont remplacés par une liste lisible des champs avec une navigation locale ; les modèles et le CSS existants sont conservés, sans modifier les données Moodle. Pour l’[issue #4](https://github.com/edunover/moodle-local_flatarchive/issues/4), les paramètres du cours conservent désormais le chemin complet des catégories, de la racine à la catégorie du cours (par exemple, `Établissement › Faculté › Programme`). Les noms sont du texte statique échappé, sans liens vers le site Moodle d’origine. La version bêta.1 publiée reste inchangée.
 
@@ -14,7 +14,7 @@ Pour l’[issue #5](https://github.com/edunover/moodle-local_flatarchive/issues/
 
 Notes de version et vérifications ciblées LaTeX/Compilatio : [0.3.0-beta.2 (FR/EN)](docs/RELEASE-0.3.0-beta.2.md).
 
-**Testeurs de la bêta :** utilisez une instance Moodle de test et suivez le [guide de test](docs/BETA_TESTING.fr.md). Téléchargez le ZIP installable depuis la [préversion](https://github.com/edunover/moodle-local_flatarchive/releases/tag/v0.3.0-beta.2), plutôt que l’archive automatique du code source de GitHub.
+**Testeurs de la bêta.3** — Installez `local_flatarchive-0.3.0-beta.3.zip` sur votre instance de test. [Guide de test](docs/BETA_TESTING.fr.md).
 
 ## Installation et utilisation
 
@@ -25,6 +25,10 @@ Notes de version et vérifications ciblées LaTeX/Compilatio : [0.3.0-beta.2 (FR
 5. Extrayez la totalité du ZIP et ouvrez `index.html`. Conservez le dossier `resources/` à côté de ce fichier.
 
 La page de sélection comprend une partie Cours avec Paramètres, Participants, Notes et Rapports, cochés par défaut. Ces options contrôlent séparément les pages du cours. Décocher Paramètres exclut aussi les paramètres des activités, y compris ceux de la Base de données. Les rapports d’activité restent associés aux activités sélectionnées lorsque les rapports du cours sont désactivés. Un export limité aux éléments du cours est possible. Tout sélectionner/Tout désélectionner agit sur les options du cours et les activités sélectionnables.
+
+Les sous-sections natives apparaissent à leur place dans le cours. Cochez une sous-section pour inclure son contenu accessible, ou choisissez ses activités une à une.
+
+Si vous décochez **Participants**, les pages générées remplacent chaque nom de participant par un pseudonyme propre à l’archive, comme `flatarchive_anon_0001`. Une personne garde le même pseudonyme dans les activités, les notes et les rapports. Les activités déjà anonymes conservent leurs protections. Les mentions reconnues des noms complets et les noms de fichiers correspondants sont également remplacés. Vérifiez le contenu des fichiers joints, les signatures abrégées et les autres indices dans les réponses libres avant de partager une archive.
 
 Après une génération réussie, la requête POST redirige vers `download.php`, une page de confirmation en lecture seule. Changer la langue ou actualiser cette page conserve le même ZIP lié à la session et sa date d’expiration initiale. Seule la langue de l’interface change ; le contenu de l’archive conserve la langue utilisée lors de l’export. Une archive expirée ou supprimée par le nettoyage est signalée comme indisponible.
 

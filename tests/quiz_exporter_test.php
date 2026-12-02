@@ -16,6 +16,7 @@
 
 namespace local_flatarchive;
 
+use local_flatarchive\archive\participant_names;
 use local_flatarchive\archive\quiz_exporter;
 
 /**
@@ -70,12 +71,13 @@ final class quiz_exporter_test extends \advanced_testcase {
      * Export all pages into an isolated directory.
      *
      * @param \stdClass $quiz Quiz.
+     * @param participant_names $names Archive name policy
      * @return array HTML, directory, result.
      */
-    private function export(\stdClass $quiz): array {
+    private function export(\stdClass $quiz, participant_names $names = new participant_names()): array {
         $info = get_fast_modinfo($quiz->course);
         $directory = make_request_directory();
-        $result = quiz_exporter::render($info->get_cm($quiz->cmid), $info, $directory);
+        $result = quiz_exporter::render($info->get_cm($quiz->cmid), $info, $directory, $names);
         $html = '';
         foreach ($result['filenames'] as $file) {
             $html .= file_get_contents($directory . '/' . $file);
@@ -128,6 +130,10 @@ final class quiz_exporter_test extends \advanced_testcase {
         $this->assertStringNotContainsString('SecondPrivateAnswer', $page);
         $this->assertStringContainsString('SecondPrivateAnswer', $html);
         $this->assertEquals($before, $DB->get_records('quiz_attempts', ['quiz' => $quiz->id]));
+        $names = participant_names::for_course(\context_course::instance($quiz->course), []);
+        [$masked] = $this->export($quiz, $names);
+        $this->assertStringNotContainsString(fullname($student), $masked);
+        $this->assertStringContainsString($names->display($student), $masked);
         $this->assertSame($steps, $DB->count_records('question_attempt_steps'));
     }
 

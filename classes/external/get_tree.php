@@ -22,6 +22,7 @@ use core_external\external_value;
 use core_external\external_single_structure;
 use core_external\external_multiple_structure;
 use context_course;
+use local_flatarchive\archive\selection;
 
 /**
  * Return course activities and their export eligibility, respecting Moodle visibility.
@@ -69,32 +70,28 @@ class get_tree extends external_api {
         $modinfo = get_fast_modinfo($course);
 
         $sections = [];
-        $sectionmodules = $modinfo->get_sections();
 
         // Parcours des sections dans l’ordre réel du cours.
-        foreach ($modinfo->get_section_info_all() as $sectioninfo) {
+        foreach (selection::sections($modinfo) as $entry) {
+            $sectioninfo = $entry['info'];
             $sectiondata = [
                 'id' => $sectioninfo->id,
+                'owner' => $entry['owner'],
                 'name' => get_section_name($course, $sectioninfo),
                 'visible' => (bool) $sectioninfo->visible,
                 'modules' => [],
             ];
 
             // CMIDs de la section.
-            $cmids = $sectionmodules[$sectioninfo->section] ?? [];
-
-            foreach ($cmids as $cmid) {
+            foreach ($entry['modules'] as $cmid => $childid) {
                 $cm = $modinfo->get_cm($cmid);
 
-                // Listing unsupported modules must not reveal inaccessible course content.
-                if (!$cm->uservisible) {
-                    continue;
-                }
-                $supported = \local_flatarchive\archive\selection::supported($cm->modname);
-                $permitted = \local_flatarchive\archive\selection::permitted($cm);
+                $supported = selection::supported($cm->modname);
+                $permitted = selection::permitted($cm);
 
                 $sectiondata['modules'][] = [
                     'cmid' => $cm->id,
+                    'childsectionid' => $childid,
                     'name' => $cm->name,
                     'type' => $cm->modname,
                     'supported' => $supported,
@@ -107,7 +104,7 @@ class get_tree extends external_api {
             }
 
             // Keep sections even when every activity is unsupported.
-            if (!empty($sectiondata['modules'])) {
+            if ($entry['owner'] || !empty($sectiondata['modules'])) {
                 $sections[] = $sectiondata;
             }
         }
@@ -127,11 +124,13 @@ class get_tree extends external_api {
             'sections' => new external_multiple_structure(
                 new external_single_structure([
                     'id' => new external_value(PARAM_INT, 'ID de la section'),
+                    'owner' => new external_value(PARAM_INT, 'Owning subsection CMID, or zero'),
                     'name' => new external_value(PARAM_TEXT, 'Nom de la section'),
                     'visible' => new external_value(PARAM_BOOL, 'Section visible'),
                     'modules' => new external_multiple_structure(
                         new external_single_structure([
                             'cmid' => new external_value(PARAM_INT, 'ID du course module'),
+                            'childsectionid' => new external_value(PARAM_INT, 'Delegated section ID, or zero'),
                             'name' => new external_value(PARAM_TEXT, 'Nom du module'),
                             'type' => new external_value(PARAM_PLUGIN, 'Type de module'),
                             'supported' => new external_value(PARAM_BOOL, 'Activity type supported by the exporter'),

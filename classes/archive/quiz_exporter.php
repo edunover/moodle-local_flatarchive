@@ -30,9 +30,15 @@ final class quiz_exporter {
      * @param \cm_info $cm Module.
      * @param \course_modinfo $modinfo Course structure.
      * @param string $directory Destination.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Index entry and generated documents.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB, $USER;
         require_once($CFG->dirroot . '/mod/quiz/locallib.php');
         require_once($CFG->dirroot . '/question/engine/lib.php');
@@ -99,7 +105,7 @@ final class quiz_exporter {
                 if (!$options->attempt) {
                     continue;
                 }
-                $title = fullname($user, has_capability('moodle/site:viewfullnames', $context)) . ' — ' .
+                $title = $names->display($user, has_capability('moodle/site:viewfullnames', $context)) . ' — ' .
                     get_string('lessonattemptnumber', 'local_flatarchive', $row->attempt);
                 $content = \html_writer::tag('p', s(get_string('state' . $row->state, 'quiz')));
                 foreach (['timestart', 'timefinish'] as $field) {

@@ -78,6 +78,46 @@ final class get_tree_test extends \externallib_advanced_testcase {
     }
 
     /**
+     * Subsection ownership, selection expansion and the offline index use the same course order.
+     */
+    public function test_subsection_tree_and_partial_export(): void {
+        global $CFG;
+        if (!class_exists(\mod_subsection\manager::class)) {
+            $this->markTestSkipped('Native subsections are unavailable on this version of Moodle.');
+        }
+        require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
+        require_once($CFG->dirroot . '/local/flatarchive/archive_templates/index_template.php');
+        $plugininfo = \core_plugin_manager::resolve_plugininfo_class('mod');
+        $plugininfo::enable_plugin('subsection', 1);
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['format' => 'topics', 'numsections' => 1]);
+        $container = $generator->create_module('subsection', ['course' => $course->id, 'section' => 1, 'name' => 'Workshop']);
+        $child = get_fast_modinfo($course)->get_section_info_by_component('mod_subsection', $container->id);
+        $page = $generator->create_module('page', ['course' => $course->id, 'section' => $child->section]);
+        $book = $generator->create_module('book', ['course' => $course->id, 'section' => $child->section]);
+        $later = $generator->create_module('page', ['course' => $course->id, 'section' => 1]);
+        $info = get_fast_modinfo($course);
+        $sections = $this->read_tree($course->id)['sections'];
+        $this->assertCount(2, $sections);
+        $this->assertEquals([$container->cmid, $later->cmid], array_column($sections[0]['modules'], 'cmid'));
+        $this->assertEquals($child->id, $sections[0]['modules'][0]['childsectionid']);
+        $this->assertEquals($container->cmid, $sections[1]['owner']);
+        $this->assertEquals([$page->cmid, $book->cmid], array_column($sections[1]['modules'], 'cmid'));
+        $this->assertEquals(
+            [$container->cmid, $page->cmid, $book->cmid],
+            \local_flatarchive\archive\selection::validate($info, [$container->cmid])
+        );
+        $this->assertEquals([$book->cmid], \local_flatarchive\archive\selection::validate($info, [$book->cmid]));
+        $groups = local_flatarchive_group_index_links($course, $info, [$book->cmid => '<li>Nested book</li>']);
+        $html = local_flatarchive_render_index_template($course, $course->id, $groups);
+        $dom = new \DOMDocument();
+        @$dom->loadHTML($html);
+        $xpath = new \DOMXPath($dom);
+        $this->assertSame('Workshop', $xpath->evaluate('string(//section//section/h3)'));
+        $this->assertSame('Nested book', $xpath->evaluate('string(//section//section/ul/li)'));
+    }
+
+    /**
      * Quizzes are selectable and retain their official icon.
      */
     public function test_quiz_selection(): void {

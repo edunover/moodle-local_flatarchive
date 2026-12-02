@@ -39,17 +39,22 @@ function local_flatarchive_render_index_template(
     string $settingslink = '',
     string $reportslink = ''
 ): string {
-    $sectionshtml = '';
-    foreach ($sections as $section) {
+    $render = static function (array $section, int $level = 2) use (&$render): string {
         $headingid = 'section-' . (int)$section['id'];
         $badge = array_key_exists('visible', $section) && !$section['visible'] ?
             ' <span class="fa-vis-badge fa-vis-section">' .
                 get_string('visibility_section_hidden', 'local_flatarchive') . '</span>' : '';
-        $sectionshtml .= '<section class="fa-course-section" aria-labelledby="' . $headingid . '">'
-            . '<h2 id="' . $headingid . '">' . s($section['name']) . $badge . '</h2>'
+        $items = [];
+        foreach ($section['links'] as $item) {
+            $items[] = is_array($item) ? '<li>' . $render($item, min(6, $level + 1)) . '</li>' : $item;
+        }
+        return '<section class="fa-course-section" aria-labelledby="' . $headingid . '">'
+            . '<h' . $level . ' id="' . $headingid . '">' . s($section['name']) . $badge . '</h' . $level . '>'
+            . ($section['summary'] ?? '')
             . (!empty($section['settingslink']) ? '<p>' . $section['settingslink'] . '</p>' : '')
-            . (!empty($section['links']) ? '<ul>' . implode("\n", $section['links']) . '</ul>' : '') . '</section>';
-    }
+            . ($items ? '<ul>' . implode("\n", $items) . '</ul>' : '') . '</section>';
+    };
+    $sectionshtml = implode('', array_map($render, $sections));
     $coursetitle = s($course->fullname);
     $footer = get_string('footer_copyright', 'local_flatarchive', local_flatarchive_get_release());
     $sitename = s($course->shortname ?: get_string('pluginname', 'local_flatarchive'));

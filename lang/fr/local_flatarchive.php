@@ -497,7 +497,8 @@ $string['archiveparticipantstatus'] = 'État de l’inscription';
 
 $string['activitynavigation'] = 'Paramètres et rapports de l’activité';
 
-$string['coursesettingshelp'] = 'Décocher Settings exclut les paramètres du cours et des activités. Reports concerne les rapports du cours ; les rapports des activités restent liés aux activités sélectionnées.';
+$string['coursesettingshelp'] = 'Décochez Paramètres pour exclure les réglages du cours et des activités. La case Rapports concerne les rapports du cours. Les rapports d’activité suivent les activités sélectionnées. ' .
+    'Si vous décochez Participants, les noms sont remplacés par des pseudonymes dans les pages générées. Vérifiez le contenu des fichiers joints avant de partager l’archive.';
 
 $string['coursegrades'] = 'Notes';
 

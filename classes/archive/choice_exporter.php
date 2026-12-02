@@ -30,9 +30,15 @@ final class choice_exporter {
      * @param \cm_info $cm Choice module.
      * @param \course_modinfo $modinfo Course structure.
      * @param string $directory Archive directory.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Generated filenames and course index entry.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB;
 
         require_once($CFG->dirroot . '/mod/choice/lib.php');
@@ -101,11 +107,11 @@ final class choice_exporter {
                 $content .= \html_writer::tag('h3', s($option->text));
                 $content .= \html_writer::tag('p', get_string('choicecount', 'local_flatarchive', count($users)));
                 if ($named && $users) {
-                    $names = [];
+                    $respondents = [];
                     foreach ($users as $user) {
-                        $names[] = s(fullname($user, has_capability('moodle/site:viewfullnames', $context)));
+                        $respondents[] = s($names->display($user, has_capability('moodle/site:viewfullnames', $context)));
                     }
-                    $content .= \html_writer::alist($names);
+                    $content .= \html_writer::alist($respondents);
                 }
             }
         }

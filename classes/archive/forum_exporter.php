@@ -30,9 +30,15 @@ final class forum_exporter {
      * @param \cm_info $cm Forum module.
      * @param \course_modinfo $modinfo Course structure.
      * @param string $directory Archive directory.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Generated files and course index item.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB;
 
         require_once($CFG->dirroot . '/mod/forum/lib.php');
@@ -81,7 +87,7 @@ final class forum_exporter {
                 if (!forum_is_author_hidden($post, $forum)) {
                     $fields = 'id, deleted, ' . implode(', ', \core_user\fields::get_name_fields());
                     $author = $DB->get_record('user', ['id' => $post->userid, 'deleted' => 0], $fields);
-                    $name = $author ? fullname($author, has_capability('moodle/site:viewfullnames', $context)) :
+                    $name = $author ? $names->display($author, has_capability('moodle/site:viewfullnames', $context)) :
                         get_string('forumunknownauthor', 'local_flatarchive');
                     $message .= \html_writer::tag('p', s($name));
                 }

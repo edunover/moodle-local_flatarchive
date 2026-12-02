@@ -30,9 +30,15 @@ final class workshop_exporter {
      * @param \cm_info $cm Activity.
      * @param \course_modinfo $modinfo Course structure.
      * @param string $directory Destination.
+     * @param participant_names $names Participant display policy for this archive
      * @return array Generated documents and index entry.
      */
-    public static function render(\cm_info $cm, \course_modinfo $modinfo, string $directory): array {
+    public static function render(
+        \cm_info $cm,
+        \course_modinfo $modinfo,
+        string $directory,
+        participant_names $names = new participant_names()
+    ): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/mod/workshop/locallib.php');
         require_once($CFG->dirroot . '/local/flatarchive/locallib.php');
@@ -71,7 +77,7 @@ final class workshop_exporter {
                     $title = get_string('wsexample', 'local_flatarchive') . ' — ' . $title;
                 }
                 $content = \html_writer::link($main, get_string('wsback', 'local_flatarchive'));
-                $content .= self::field('wsauthor', self::name($submission->authorid, 'viewauthornames', $cm));
+                $content .= self::field('wsauthor', self::name($submission->authorid, 'viewauthornames', $cm, $names));
                 $content .= self::field('wscreated', userdate($submission->timecreated));
                 $content .= self::field('wsmodified', userdate($submission->timemodified));
                 foreach (['late', 'published'] as $flag) {
@@ -110,7 +116,7 @@ final class workshop_exporter {
                         $submissionfile = 'workshop-' . $cm->id . '-submission-' . $submission->id . '.html';
                         $assessmenttitle = get_string('wsassessment', 'local_flatarchive', count($assessmentlinks) + 1);
                         $report = \html_writer::link($submissionfile, s($title));
-                        $report .= self::assessment($instance, $assessment, $cm, $directory);
+                        $report .= self::assessment($instance, $assessment, $cm, $directory, $names);
                         self::write($cm, $modinfo, $directory, $assessmentfile, $assessmenttitle, $report);
                         $filenames[] = $assessmentfile;
                         $assessmentlinks[] = \html_writer::link($assessmentfile, s($assessmenttitle));
@@ -125,7 +131,7 @@ final class workshop_exporter {
                 $links[] = \html_writer::link($filename, s($title));
             }
             if (has_capability('mod/workshop:viewallassessments', $cm->context)) {
-                $aggregates = self::aggregations($instance, $workshop, $cm);
+                $aggregates = self::aggregations($instance, $workshop, $cm, $names);
             }
         } else {
             $body .= self::heading('wsrestricted', 'p');
@@ -145,10 +151,17 @@ final class workshop_exporter {
      * @param \stdClass $assessment Stored assessment.
      * @param \cm_info $cm Module.
      * @param string $directory Destination.
+     * @param participant_names $names Participant display policy for this archive
      * @return string HTML.
      */
-    private static function assessment(\stdClass $instance, \stdClass $assessment, \cm_info $cm, string $directory): string {
-        $html = self::field('wsreviewer', self::name($assessment->reviewerid, 'viewreviewernames', $cm));
+    private static function assessment(
+        \stdClass $instance,
+        \stdClass $assessment,
+        \cm_info $cm,
+        string $directory,
+        participant_names $names
+    ): string {
+        $html = self::field('wsreviewer', self::name($assessment->reviewerid, 'viewreviewernames', $cm, $names));
         $html .= self::field('wsweight', (string)$assessment->weight);
         if (!$assessment->timecreated) {
             return $html . self::heading('wspending', 'p');
@@ -272,9 +285,15 @@ final class workshop_exporter {
      * @param \stdClass $instance Activity.
      * @param \workshop $workshop Native manager.
      * @param \cm_info $cm Module.
+     * @param participant_names $names Participant display policy for this archive
      * @return string HTML.
      */
-    private static function aggregations(\stdClass $instance, \workshop $workshop, \cm_info $cm): string {
+    private static function aggregations(
+        \stdClass $instance,
+        \workshop $workshop,
+        \cm_info $cm,
+        participant_names $names
+    ): string {
         global $DB;
         $html = self::heading('wsaggregate');
         $rows = $DB->get_records('workshop_aggregations', ['workshopid' => $instance->id], 'id');
@@ -282,7 +301,7 @@ final class workshop_exporter {
             if (!$workshop->check_group_membership($row->userid)) {
                 continue;
             }
-            $html .= \html_writer::tag('p', s(self::name($row->userid, 'viewreviewernames', $cm) . ' — ' .
+            $html .= \html_writer::tag('p', s(self::name($row->userid, 'viewreviewernames', $cm, $names) . ' — ' .
                 self::score($row->gradinggrade, $instance->gradinggrade)));
         }
         return $html;
@@ -294,14 +313,15 @@ final class workshop_exporter {
      * @param int $userid Person.
      * @param string $capability Name capability suffix.
      * @param \cm_info $cm Module.
+     * @param participant_names $names Participant display policy for this archive
      * @return string Plain name or anonymous label.
      */
-    private static function name(int $userid, string $capability, \cm_info $cm): string {
+    private static function name(int $userid, string $capability, \cm_info $cm, participant_names $names): string {
         if (!has_capability('mod/workshop:' . $capability, $cm->context)) {
             return get_string('wsanonymous', 'local_flatarchive');
         }
         $user = \core_user::get_user($userid);
-        return $user && !$user->deleted ? fullname($user) : get_string('wsanonymous', 'local_flatarchive');
+        return $user && !$user->deleted ? $names->display($user) : get_string('wsanonymous', 'local_flatarchive');
     }
 
     /**

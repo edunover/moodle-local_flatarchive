@@ -26,6 +26,7 @@ namespace local_flatarchive\archive;
 final class selection {
     /** @var array Required module capabilities, in addition to course archive permission. */
     private const CAPABILITIES = [
+        'subsection' => [],
         'page' => ['mod/page:view'],
         'book' => ['mod/book:read'],
         'label' => [],
@@ -72,16 +73,67 @@ final class selection {
     }
 
     /**
-     * Validate every requested ID before creating an archive workspace.
-     * @param \course_modinfo $modinfo Authorised course module information
-     * @param array $ids Requested course module IDs
+     * Visible section tree in course order. A subsection is reached only through its owning module.
+     *
+     * @param \course_modinfo $modinfo Course structure for the requesting user
+     * @return array Entries keyed by section ID, with each module mapped to its child section ID or zero
      */
-    public static function validate(\course_modinfo $modinfo, array $ids): void {
-        $cms = $modinfo->get_cms();
-        foreach ($ids as $id) {
-            if (!isset($cms[$id]) || !self::permitted($cms[$id])) {
-                throw new \moodle_exception('invalidselection', 'local_flatarchive');
+    public static function sections(\course_modinfo $modinfo): array {
+        $sections = [];
+        $modules = $modinfo->get_sections();
+        $visit = static function ($section, int $owner) use (&$visit, &$sections, $modules, $modinfo): void {
+            if (!$section->uservisible || isset($sections[$section->id])) {
+                return;
+            }
+            $sections[$section->id] = ['info' => $section, 'owner' => $owner, 'modules' => []];
+            foreach ($modules[$section->section] ?? [] as $cmid) {
+                $cm = $modinfo->get_cm($cmid);
+                if (!$cm->uservisible) {
+                    continue;
+                }
+                $childid = 0;
+                if ($cm->modname === 'subsection') {
+                    $child = $modinfo->get_section_info_by_component('mod_subsection', $cm->instance);
+                    if (!$child || !$child->uservisible || isset($sections[$child->id])) {
+                        continue;
+                    }
+                    $childid = (int)$child->id;
+                    $visit($child, $cmid);
+                }
+                $sections[$section->id]['modules'][$cmid] = $childid;
+            }
+        };
+        foreach ($modinfo->get_section_info_all() as $section) {
+            if (($section->component ?? '') !== 'mod_subsection') {
+                $visit($section, 0);
             }
         }
+        return $sections;
+    }
+
+    /**
+     * Resolve submitted IDs against the same visible tree as the selector.
+     * Selecting a container includes its permitted contents. Explicit invalid IDs fail the request.
+     *
+     * @param \course_modinfo $modinfo Authorised course module information
+     * @param array $ids Requested course module IDs
+     * @return array Selected module IDs, including selected containers
+     */
+    public static function validate(\course_modinfo $modinfo, array $ids): array {
+        $requested = array_fill_keys($ids, true);
+        $selected = [];
+        foreach (self::sections($modinfo) as $section) {
+            $whole = isset($selected[$section['owner']]);
+            foreach ($section['modules'] as $cmid => $childid) {
+                if (($whole || isset($requested[$cmid])) && self::permitted($modinfo->get_cm($cmid))) {
+                    $selected[$cmid] = true;
+                    unset($requested[$cmid]);
+                }
+            }
+        }
+        if ($requested) {
+            throw new \moodle_exception('invalidselection', 'local_flatarchive');
+        }
+        return array_keys($selected);
     }
 }
