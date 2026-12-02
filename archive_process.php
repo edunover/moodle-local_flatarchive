@@ -79,9 +79,24 @@ $cms = $modinfo->get_cms();
 
 // Validate the whole selection before creating any files.
 $cmids = \local_flatarchive\archive\selection::validate($modinfo, $cmids);
+
+// An authorised course export is a bulk operation, bounded by Moodle's administrator limits.
+raise_memory_limit(MEMORY_EXTRA);
+\core_php_time_limit::raise(300);
+$generationstart = hrtime(true);
 $workspace = temporary_archive::create();
 $tempdir = $workspace['directory'];
 try {
+    temporary_archive::prepare($workspace['token'], $courseid);
+    // Resolve group selections while their session defaults can still be saved.
+    groups_get_course_group($course, true);
+    foreach ($cmids as $cmid) {
+        if (in_array($cms[$cmid]->modname, ['choice', 'quiz', 'lesson'], true)) {
+            groups_get_activity_group($cms[$cmid]);
+        }
+    }
+    // Long-running exports must not block other requests from the same browser session.
+    \core\session\manager::write_close();
     $names = \local_flatarchive\archive\participant_names::for_course($context, $courseoptions);
     $sharedfolder = $tempdir . '/shared';
     mkdir($sharedfolder, 0755, true);
@@ -311,7 +326,8 @@ try {
     if (!$packer->archive_to_pathname($zipfiles, $zippath, true)) {
         throw new moodle_exception('archivefailed', 'local_flatarchive');
     }
-    temporary_archive::register($workspace['token'], $courseid, $zipname);
+    $duration = (int)ceil((hrtime(true) - $generationstart) / 1000000000);
+    temporary_archive::register($workspace['token'], $courseid, $zipname, $duration);
 } catch (Throwable $error) {
     fulldelete($tempdir);
     throw $error;

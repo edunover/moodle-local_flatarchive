@@ -6,15 +6,13 @@
 
 `local_flatarchive` creates a portable, static HTML snapshot of selected course content. Extract the ZIP and open `index.html`; all other pages and assets are under `resources/`. It is a reading archive, **not a Moodle backup or restore format**.
 
-Current code version: **0.3.0-beta.3 / build 2026120200**, maturity **beta**. Minimum Moodle: **4.4**. The CI configuration covers Moodle 4.4–5.3 across their configured PHP versions; a configured matrix is not evidence that every run passed. See the [test runs](https://github.com/edunover/moodle-local_flatarchive/actions/workflows/tests.yml).
+Current code version: **0.3.0-beta.3 / build 2026120203**, maturity **beta**. Minimum Moodle: **4.4**. The CI configuration covers Moodle 4.4–5.3 across their configured PHP versions; a configured matrix is not evidence that every run passed. See the [test runs](https://github.com/edunover/moodle-local_flatarchive/actions/workflows/tests.yml).
 
-This second beta includes the fix for [issue #1](https://github.com/edunover/moodle-local_flatarchive/issues/1) (lessons with a `NULL` description) and [issue #2](https://github.com/edunover/moodle-local_flatarchive/issues/2) (multiple access restrictions in activity, section and Database settings). Restriction descriptions use Moodle's native formatter, then become escaped plain text with preserved AND/OR groupings and no live Moodle links. It also fixes [issue #3](https://github.com/edunover/moodle-local_flatarchive/issues/3): empty or `NULL` Database templates and CSS no longer prevent export. Missing list and single-entry templates use a readable field list with local navigation; existing templates and CSS are preserved, without modifying Moodle data. For [issue #4](https://github.com/edunover/moodle-local_flatarchive/issues/4), course settings now preserve the full category path from root to leaf (for example, `Institution › Faculty › Programme`). Category names are escaped static text, without links to the original Moodle site. The published beta.1 release remains unchanged.
+This beta adds **native subsections**, **consistent participant pseudonyms when Participants is cleared**, lower-memory HTML finalisation and session unlocking during generation and ZIP transfer. The confirmation shows ZIP size and generation time, preserved across language changes and refreshes.
 
-For [issue #5](https://github.com/edunover/moodle-local_flatarchive/issues/5), native Quiz essay questions use an archive-only read-only renderer for the questionnaire and recorded attempts. It preserves authorised responses, embedded media, attachments and teacher comments without invoking plagiarism report callbacks or changing site configuration. Compilatio reports/scores remain outside the core plugin scope. Compatibility tests use a simulated plagiarism integration; validation on a real Compilatio-enabled site remains necessary.
+It retains the [beta.2 corrections](docs/RELEASE-0.3.0-beta.2.md), including `NULL` descriptions/templates, access restrictions, complete category paths, Essay rendering without plagiarism callbacks and static MathML. Validation on a real Compilatio-enabled site remains pending; its reports are outside the core plugin scope.
 
-Release notes and targeted LaTeX/Compilatio checks: [0.3.0-beta.2 (FR/EN)](docs/RELEASE-0.3.0-beta.2.md).
-
-**Beta.3 testers** — Install `local_flatarchive-0.3.0-beta.3.zip` on your test site. [Test guide](docs/BETA_TESTING.en.md).
+**Testers: download [local_flatarchive-0.3.0-beta.3.zip](https://github.com/edunover/moodle-local_flatarchive/releases/download/v0.3.0-beta.3/local_flatarchive-0.3.0-beta.3.zip)**, then follow the [English test guide](docs/BETA_TESTING.en.md). [Beta.3 release](https://github.com/edunover/moodle-local_flatarchive/releases/tag/v0.3.0-beta.3) · [FR/EN release notes](docs/RELEASE-0.3.0-beta.3.md). No GitHub account is needed to download. Previous releases remain available for reference.
 
 ## Installation and use
 

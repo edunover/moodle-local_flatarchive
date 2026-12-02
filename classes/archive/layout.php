@@ -56,12 +56,14 @@ final class layout {
             }
             $destinations[$name] = $name === 'index.html' ? $name : 'resources/' . $paths[$name];
         }
+        unset($paths, $used);
         $result = [];
         foreach ($files as $name => $path) {
             // HTML attachments are user files, not generated archive navigation.
             if (str_ends_with($name, '.html') && !str_starts_with($name, 'files/') && !str_starts_with($name, 'shared/')) {
                 $html = self::rewrite(file_get_contents($path), $name, $destinations, $names);
                 \local_flatarchive_write_file($path, $html);
+                unset($html);
             }
             $result[$destinations[$name]] = $path;
         }
@@ -82,7 +84,14 @@ final class layout {
         $previous = libxml_use_internal_errors(true);
         try {
             $dom->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NONET);
-            foreach ((new \DOMXPath($dom))->query('//*') as $node) {
+            // Replacing style text restructures its children; finish this before walking the document.
+            foreach ($dom->getElementsByTagName('style') as $style) {
+                $style->textContent = self::css($style->textContent, $source, $destinations);
+            }
+            foreach (dom_traversal::nodes($dom) as $node) {
+                if (!($node instanceof \DOMElement)) {
+                    continue;
+                }
                 foreach (['href', 'src', 'poster', 'data', 'background', 'xlink:href'] as $attribute) {
                     if ($node->hasAttribute($attribute)) {
                         $node->setAttribute($attribute, self::url($node->getAttribute($attribute), $source, $destinations));
@@ -100,9 +109,6 @@ final class layout {
                 }
                 if ($node->hasAttribute('style')) {
                     $node->setAttribute('style', self::css($node->getAttribute('style'), $source, $destinations));
-                }
-                if ($node->tagName === 'style') {
-                    $node->textContent = self::css($node->textContent, $source, $destinations);
                 }
             }
             // Remove the encoding hint used by libxml; preserve the document's real metadata.

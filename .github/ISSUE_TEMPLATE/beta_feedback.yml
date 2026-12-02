@@ -12,6 +12,7 @@ body:
     attributes:
       label: Versions
       description: Plugin release/build, Moodle, PHP, browser / Plugin et build, Moodle, PHP, navigateur.
+      placeholder: "0.3.0-beta.3 (2026120203), Moodle ..., PHP ..., browser/navigateur ..."
     validations:
       required: true
   - type: input

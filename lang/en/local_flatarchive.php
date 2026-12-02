@@ -91,6 +91,7 @@ $string['wikicomments'] = 'Comments';
 $string['wikinotarchived'] = 'Page not archived';
 
 $string['archive_success_size'] = 'Your archive has been generated. ({$a})';
+$string['archive_generation_time'] = 'Generation time: {$a}.';
 
 $string['feedbackscope'] = 'Static questionnaire and permitted submitted responses. Drafts are excluded. Anonymous responses have no author or submission date. Free-text answers are preserved as written.';
 

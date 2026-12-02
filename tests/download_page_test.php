@@ -36,8 +36,9 @@ final class download_page_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], $course->id);
         file_put_contents($workspace['directory'] . '/archive.zip', 'Original export language');
-        temporary_archive::register($workspace['token'], $course->id, 'Course.zip');
+        temporary_archive::register($workspace['token'], $course->id, 'Course.zip', 155);
         $original = temporary_archive::resolve($workspace['token']);
         $previous = current_language();
         try {
@@ -51,7 +52,12 @@ final class download_page_test extends \advanced_testcase {
                 $this->assertSame(sesskey(), $data['downloadurl']->get_param('sesskey'));
                 $this->assertStringContainsString('/local/flatarchive/download.php?', $url->out(false));
                 $this->assertStringNotContainsString('sesskey', $url->out(false));
-                $this->assertNotEmpty($data['message']);
+                $this->assertStringContainsString(display_size(strlen('Original export language')), $data['message']);
+                $this->assertSame(155, $data['archive']['duration']);
+                $this->assertStringContainsString(
+                    get_string('archive_generation_time', 'local_flatarchive', format_time(155)),
+                    $data['message']
+                );
             }
         } finally {
             force_current_language($previous);
@@ -74,6 +80,7 @@ final class download_page_test extends \advanced_testcase {
         $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
         $this->setUser($teacher);
         $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], $course->id);
         file_put_contents($workspace['directory'] . '/archive.zip', 'Archive');
         temporary_archive::register($workspace['token'], $course->id, 'Course.zip');
         $this->assertSame($course->id, download_page::get($workspace['token'])['course']->id);
@@ -82,5 +89,42 @@ final class download_page_test extends \advanced_testcase {
         accesslib_clear_all_caches_for_unit_testing();
         $this->expectException(\required_capability_exception::class);
         download_page::get($workspace['token']);
+    }
+
+    /**
+     * Older archives keep their size message without inventing a generation time.
+     */
+    public function test_archive_without_recorded_duration(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], $course->id);
+        file_put_contents($workspace['directory'] . '/archive.zip', 'Archive');
+        temporary_archive::register($workspace['token'], $course->id, 'Course.zip');
+        $data = download_page::get($workspace['token']);
+        $this->assertSame(
+            get_string('archive_success_size', 'local_flatarchive', display_size(strlen('Archive'))),
+            $data['message']
+        );
+    }
+
+    /**
+     * A zero-second recorded duration must display a duration, not Moodle's "now" label.
+     */
+    public function test_zero_duration_is_not_rendered_as_now(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], $course->id);
+        file_put_contents($workspace['directory'] . '/archive.zip', 'Archive');
+        temporary_archive::register($workspace['token'], $course->id, 'Course.zip', 0);
+        $data = download_page::get($workspace['token']);
+        $this->assertSame(0, $data['archive']['duration']);
+        $this->assertStringContainsString(
+            get_string('archive_generation_time', 'local_flatarchive', '0 ' . get_string('secs')),
+            $data['message']
+        );
     }
 }

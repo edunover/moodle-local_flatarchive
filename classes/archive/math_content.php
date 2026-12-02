@@ -29,11 +29,14 @@ final class math_content {
      * @param \DOMDocument $dom Generated archive document
      */
     public static function render(\DOMDocument $dom): void {
-        $xpath = new \DOMXPath($dom);
-        $nodes = iterator_to_array($xpath->query('//body//text()'));
+        $body = $dom->getElementsByTagName('body')->item(0);
+        $nodes = $body ? dom_traversal::nodes($body) : [];
         $pattern = '~(?<!\\\\)(?:\\\\\((.*?)\\\\\)|\\\\\[(.*?)\\\\\]|\$\$(.*?)\$\$|\[tex\](.*?)\[/tex\])~s';
         foreach ($nodes as $node) {
-            if (self::excluded($node) || !preg_match_all($pattern, $node->textContent, $matches, PREG_OFFSET_CAPTURE)) {
+            if (
+                !($node instanceof \DOMText) ||
+                !preg_match_all($pattern, $node->textContent, $matches, PREG_OFFSET_CAPTURE) || self::excluded($node)
+            ) {
                 continue;
             }
             $fragment = $dom->createDocumentFragment();

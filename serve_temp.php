@@ -51,6 +51,9 @@ $course = get_course($archive['courseid']);
 require_login($course);
 require_capability('local/flatarchive:archive', context_course::instance($course->id));
 
+// A slow ZIP transfer must not hold the user's session lock either.
+\core\session\manager::write_close();
+
 // Serve only the resolved ZIP; never accept a client-provided filesystem path.
 header('Content-Type: application/zip');
 header('Content-Disposition: attachment; filename="archive.zip"; filename*=UTF-8\'\'' . rawurlencode($archive['filename']));

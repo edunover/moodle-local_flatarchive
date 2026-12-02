@@ -60,7 +60,10 @@ final class html_safety {
             }
             $node->parentNode->removeChild($node);
         }
-        foreach ($xpath->query('//*') as $node) {
+        foreach (dom_traversal::nodes($dom) as $node) {
+            if (!($node instanceof \DOMElement)) {
+                continue;
+            }
             foreach (iterator_to_array($node->attributes) as $attribute) {
                 $name = strtolower($attribute->name);
                 if (str_starts_with($name, 'on') || in_array($name, ['srcdoc', 'formaction', 'autofocus'], true)) {
