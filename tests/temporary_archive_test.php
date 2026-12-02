@@ -243,6 +243,9 @@ final class temporary_archive_test extends \advanced_testcase {
             case 'filename':
                 $data['filename'] = '../other.zip';
                 break;
+            case 'duration':
+                $data['duration'] = -1;
+                break;
         }
         file_put_contents($path, $change === 'broken' ? '{broken' : json_encode($data));
         $this->expectException(\moodle_exception::class);
@@ -254,7 +257,7 @@ final class temporary_archive_test extends \advanced_testcase {
      * @return array Test cases
      */
     public static function invalid_metadata_provider(): array {
-        return array_map(static fn($change) => [$change], ['expired', 'owner', 'course', 'filename', 'broken']);
+        return array_map(static fn($change) => [$change], ['expired', 'owner', 'course', 'filename', 'broken', 'duration']);
     }
 
     /**
@@ -286,5 +289,4 @@ final class temporary_archive_test extends \advanced_testcase {
         $this->expectException(\moodle_exception::class);
         temporary_archive::resolve($workspace['token']);
     }
-
 }

@@ -1,4 +1,4 @@
-# Architecture — build 2026120202
+# Architecture — build 2026120203
 
 See the [component and sequence diagrams (FR/EN)](UML.md) for a visual overview.
 
@@ -11,7 +11,7 @@ See the [component and sequence diagrams (FR/EN)](UML.md) for a visual overview.
 5. The endpoint delegates to activity exporters (Page and Book are rendered directly). Exporters return rendered index items and generated filenames. Moodle file-area content is copied to isolated `files/<cmid>/<area>/<itemid>/` paths.
 6. `settings_snapshot::add()` writes permitted configuration pages and links; `index_icons::add()` copies installed Moodle icons. `local_flatarchive_group_index_links()` orders the course index by actual sections.
 7. `reports::write()` adds a local report index, moves report sections of successful activity exports to dedicated activity report pages, and delegates capability-gated course snapshots to `course_reports`. Then `layout::organise()` remaps every entry except `index.html` below `resources/`, rewrites known local URLs and invokes `html_safety::harden()` on generated HTML. Original file attachments are deliberately excluded from this transformation.
-8. Moodle's ZIP packer builds `archive.zip`. Only a successful build publishes `download.json` atomically in that private workspace, with the safe download filename and an expiry one hour after completion. Registration never writes to the closed session; a pending or failed ZIP is not downloadable. An exception deletes the failed workspace.
+8. Moodle's ZIP packer builds `archive.zip`. Only a successful build publishes `download.json` atomically in that private workspace, with the safe download filename, elapsed generation seconds measured using a monotonic clock, and an expiry one hour after completion. Registration never writes to the closed session; a pending or failed ZIP is not downloadable. An exception deletes the failed workspace.
 9. `serve_temp.php` rechecks login, session key, archive ownership/expiry and course capability before releasing its session lock and streaming the ZIP with private/no-store and nosniff headers.
 
 ## Code map
@@ -62,6 +62,6 @@ For a new module: define its permission policy, implement a bounded renderer usi
 
 The executable prototype (PDF pipeline, custom AJAX polling, job processing and bundled dependencies) is not part of the current runtime. Useful shared HTML helpers are retained and tested. Historical Git commits are not rewritten.
 
-After registration, `archive_process.php` redirects to `download.php?token=…` (POST/Redirect/GET). `download_page` rechecks session ownership, expiry and archive capability on each visit. The canonical page URL retains the token for Moodle language navigation; viewing it needs no generation POST or CSRF token. Downloading still uses `serve_temp.php` with its existing sesskey check.
+After registration, `archive_process.php` redirects to `download.php?token=…` (POST/Redirect/GET). `download_page` rechecks session ownership, expiry and archive capability on each visit. The confirmation shows the ZIP size and recorded generation duration, formatted in the current interface language; reloading does not restart the timer. The canonical page URL retains the token for Moodle language navigation; viewing it needs no generation POST or CSRF token. Downloading still uses `serve_temp.php` with its existing sesskey check.
 
 `appearance::write()` snapshots site-level custom CSS into `shared/institution.css`. After URL rewriting and HTML hardening, `appearance::decorate()` adds styling classes and a relative link to this local asset. Attachments remain excluded. `settings.php` and the appearance AMD module provide explicit preset selection and an editable admin CSS field.

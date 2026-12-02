@@ -4,13 +4,13 @@
 
 [English](BETA_TESTING.en.md) · [README](../README.fr.md)
 
-Build **2026120200**. Cette bêta ajoute les sous-sections natives et la pseudonymisation des participants.
+Build **2026120203**. Cette bêta ajoute les sous-sections natives, la pseudonymisation des participants, la réduction des allocations mémoire lors de la finalisation HTML, la libération de la session et la durée de génération affichée.
 
 ## Préparer votre environnement
 
 Utilisez une instance de test, des comptes fictifs et des données synthétiques ou anonymisées. Conservez une sauvegarde de l’instance avant toute installation ou mise à jour. Notez les versions exactes de Moodle, PHP, du plugin, le thème, le format du cours et les plugins impliqués. Le minimum déclaré est Moodle 4.4 ; la matrice automatisée est détaillée dans le workflow du dépôt.
 
-Installez le paquet `local_flatarchive-0.3.0-beta.3.zip`. Une mise à jour depuis la bêta.2 s’effectue avec l’installateur habituel de Moodle.
+Téléchargez **[local_flatarchive-0.3.0-beta.3.zip](https://github.com/edunover/moodle-local_flatarchive/releases/download/v0.3.0-beta.3/local_flatarchive-0.3.0-beta.3.zip)** depuis la [publication bêta.3](https://github.com/edunover/moodle-local_flatarchive/releases/tag/v0.3.0-beta.3), et non les archives « Source code ». Aucun compte GitHub n’est nécessaire. Installez le paquet avec l’installateur habituel de Moodle, sans désinstaller le plugin. Le build **2026120203** remplace aussi les versions de test locales bêta.3, fix.1 et fix.2. Vérifiez ce build dans le pied de page d’une nouvelle archive ; une archive antérieure ne change pas après la mise à jour.
 
 Les archives peuvent contenir des données personnelles. Ne joignez jamais une archive réelle, des noms d’étudiants, notes, remises, mots de passe, jetons ou clés de session à une issue publique. Ne publiez pas une archive sur le domaine authentifié de Moodle.
 
@@ -21,11 +21,17 @@ Les archives peuvent contenir des données personnelles. Ne joignez jamais une a
 3. Recommencez avec Participants coché et vérifiez les noms que votre rôle peut consulter. Testez aussi un devoir en correction anonyme et un feedback anonyme avec les deux réglages.
 4. Ajoutez le nom complet du participant au texte d’une réponse et au nom d’une pièce jointe. Dans l’archive pseudonymisée, vérifiez le remplacement et ouvrez le lien. Le contenu interne du document reste à contrôler avant diffusion.
 
+5. Sur un cours de test volumineux (par exemple 1 001 participants), exportez d’abord Participants seul, puis les Notes/Rapports pertinents et enfin les activités. Comparez les nombres de participants et de résultats avec le périmètre accessible dans Moodle, en vérifiant aussi les dernières lignes. Notez le temps, la taille et les limites serveur.
+6. Pendant un export long, ouvrez le tableau de bord ou un autre cours dans un second onglet **de la même session**, sans attendre la fin de l’export. Répétez pendant le téléchargement d’un ZIP volumineux. La navigation ne doit plus attendre le verrou de session de Flat Archive ; la charge du serveur peut encore la ralentir.
+7. Sur « Archive générée », vérifiez la taille et le **temps de génération** (par exemple « Votre archive a été générée. (951.7 Ko) — Temps de génération : 2 min 35 s. »). Actualisez, changez la langue, téléchargez deux fois : durée et ZIP inchangés, libellé traduit, aucun nouvel export. L’heure de téléchargement ne doit pas prolonger la validité initiale d’une heure après génération.
+
+L’export de 1 001 participants sur Moodle 5.3 et les pseudonymes ont été validés manuellement avec le correctif préparatoire. La navigation concurrente et l’affichage du temps restent à confirmer sur les sites des testeurs avec ce build publié.
+
 ## Vérifications ciblées de la bêta.2
 
 - **LaTeX — issue #6 :** reprenez le contenu du signalement, avec des formules en ligne et en bloc dans une Page, une zone Texte et média et une description d’activité. Exportez avec et sans Paramètres, puis consultez l’archive décompressée hors ligne. Les notations courantes doivent apparaître en MathML statique ; une notation non prise en charge doit conserver sa source complète avec un avertissement. Précisez le navigateur et sa version, et une formule non sensible en cas de différence. M01 a été validé par le mainteneur sur Moodle 4.5 avec et sans Paramètres dans le build fix.6 ; une confirmation sur le contenu du testeur reste bienvenue. Consultez le [périmètre mathématique](MATH.md).
 - **Test + Compilatio — issue #5 :** sur un site de test où Compilatio est activé pour le Test, reproduisez l’export initial. Incluez une question Composition native et, si possible, une tentative contenant une réponse et une pièce jointe. Vérifiez Questionnaire et solutions, les réponses enregistrées, les fichiers et commentaires de correction autorisés. L’archive doit se générer sans exception liée à l’identifiant d’utilisation 0 ; les réglages Compilatio doivent rester inchangés. **La validation avec Compilatio réel reste attendue et l’issue #5 demeure ouverte.** Q01 a été validé en interne ; les tests automatisés utilisent une intégration antiplagiat simulée. Les rapports et scores Compilatio ne sont pas exportés.
-- Répondez dans l’[issue #6](https://github.com/edunover/moodle-local_flatarchive/issues/6) ou l’[issue #5](https://github.com/edunover/moodle-local_flatarchive/issues/5), en indiquant le build **2026120200**, les versions Moodle/PHP/navigateur, les cas testés et le résultat. Le téléchargement public ne nécessite pas de compte GitHub ; les commentaires en nécessitent un. Un retour privé est également possible à [christophe@edunover.eu](mailto:christophe@edunover.eu), sans archive de cours sensible.
+- Répondez dans l’[issue #6](https://github.com/edunover/moodle-local_flatarchive/issues/6) ou l’[issue #5](https://github.com/edunover/moodle-local_flatarchive/issues/5), en indiquant le build **2026120203**, les versions Moodle/PHP/navigateur, les cas testés et le résultat. Le téléchargement public ne nécessite pas de compte GitHub ; les commentaires en nécessitent un. Un retour privé est également possible à [christophe@edunover.eu](mailto:christophe@edunover.eu), sans archive de cours sensible.
 
 ## Parcours de validation
 
@@ -34,7 +40,7 @@ Pour chaque cas, consignez : **Réussi / Échec / Non testé**, le résultat obt
 | Cas | Manipulation | Résultat attendu |
 |---|---|---|
 | Installation neuve | Installez le ZIP via l’installateur Moodle sur une instance sans Flat Archive. | Installation terminée, version 0.3.0-beta.3, accès à Flat Archive et aux paramètres du plugin. |
-| Mise à jour | Sur une autre instance de test ou une copie, mettez à jour depuis 0.3.0-beta.1 ou un build beta.1+fix ; conservez aussi le cas de mise à jour depuis 0.2.0 si pertinent. | Cours préservés, CSS enregistré conservé, mise à jour terminée. |
+| Mise à jour | Sur une autre instance de test ou une copie, mettez à jour depuis la bêta.2 ou une bêta.3 préparatoire ; vérifiez aussi la bêta.1 ou un build beta.1+fix ; conservez aussi le cas de mise à jour depuis 0.2.0 si pertinent. | Cours préservés, CSS enregistré conservé, mise à jour terminée. |
 | Paramètres | Ouvrez Administration du site → Plugins → Plugins locaux → Flat archive, ou le lien administrateur de la page de sélection. | Page accessible ; certains écrans de liste des plugins locaux ne proposent pas ce lien. |
 | Styles | Choisissez chacun des trois modèles, puis Aucun ; modifiez et enregistrez le CSS. Rouvrez la page. | Le choix remplit le champ ; les modifications enregistrées sont conservées ; le style s’applique aux nouvelles archives. |
 | Sélection | Sélectionnez quelques activités, puis utilisez Tout sélectionner/Tout désélectionner. | Activités non prises en charge désactivées ; options du cours également sélectionnables. |

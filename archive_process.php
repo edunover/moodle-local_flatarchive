@@ -83,6 +83,7 @@ $cmids = \local_flatarchive\archive\selection::validate($modinfo, $cmids);
 // An authorised course export is a bulk operation, bounded by Moodle's administrator limits.
 raise_memory_limit(MEMORY_EXTRA);
 \core_php_time_limit::raise(300);
+$generationstart = hrtime(true);
 $workspace = temporary_archive::create();
 $tempdir = $workspace['directory'];
 try {
@@ -325,7 +326,8 @@ try {
     if (!$packer->archive_to_pathname($zipfiles, $zippath, true)) {
         throw new moodle_exception('archivefailed', 'local_flatarchive');
     }
-    temporary_archive::register($workspace['token'], $courseid, $zipname);
+    $duration = (int)ceil((hrtime(true) - $generationstart) / 1000000000);
+    temporary_archive::register($workspace['token'], $courseid, $zipname, $duration);
 } catch (Throwable $error) {
     fulldelete($tempdir);
     throw $error;

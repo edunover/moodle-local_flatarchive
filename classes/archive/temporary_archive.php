@@ -70,13 +70,15 @@ final class temporary_archive {
      * @param string $token Previously reserved workspace token
      * @param int $courseid Course ID
      * @param string $filename Download filename
+     * @param int|null $duration Generation time in seconds, null for older callers
      */
-    public static function register(string $token, int $courseid, string $filename): void {
+    public static function register(string $token, int $courseid, string $filename, ?int $duration = null): void {
         global $SESSION, $USER;
         $entry = $SESSION->local_flatarchive_archives[$token] ?? null;
         if (
             empty($entry['prepared']) || (int)$entry['userid'] !== (int)$USER->id ||
-            (int)$entry['courseid'] !== $courseid || $entry['expiresat'] <= time()
+            (int)$entry['courseid'] !== $courseid || $entry['expiresat'] <= time() ||
+            ($duration !== null && ($duration < 0 || $duration > DAYSECS))
         ) {
             throw new \moodle_exception('archivefailed', 'local_flatarchive');
         }
@@ -93,6 +95,7 @@ final class temporary_archive {
             'courseid' => $courseid,
             'filename' => clean_filename($filename),
             'expiresat' => time() + self::LIFETIME,
+            'duration' => $duration,
         ], JSON_THROW_ON_ERROR);
         $temporary = $directory . '/download-' . bin2hex(random_bytes(12)) . '.tmp';
         try {
@@ -129,6 +132,12 @@ final class temporary_archive {
                 ($completed['courseid'] ?? null) !== (int)$entry['courseid'] ||
                 !is_int($completed['expiresat'] ?? null) || $completed['expiresat'] <= time() ||
                 !is_string($completed['filename'] ?? null) || clean_filename($completed['filename']) !== $completed['filename']
+            ) {
+                throw new \moodle_exception('filenotfound', 'error');
+            }
+            if (
+                isset($completed['duration']) && (!is_int($completed['duration']) ||
+                $completed['duration'] < 0 || $completed['duration'] > DAYSECS)
             ) {
                 throw new \moodle_exception('filenotfound', 'error');
             }

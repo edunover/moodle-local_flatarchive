@@ -43,11 +43,16 @@ final class download_page {
         require_capability('local/flatarchive:archive', \context_course::instance($course->id));
         clearstatcache(true, $archive['path']);
         $size = filesize($archive['path']);
+        $message = $size === false ? get_string('archive_success', 'local_flatarchive') :
+            get_string('archive_success_size', 'local_flatarchive', display_size($size));
+        if (isset($archive['duration'])) {
+            $duration = $archive['duration'] === 0 ? '0 ' . get_string('secs') : format_time($archive['duration']);
+            $message .= ' — ' . get_string('archive_generation_time', 'local_flatarchive', $duration);
+        }
         return [
             'course' => $course,
             'archive' => $archive,
-            'message' => $size === false ? get_string('archive_success', 'local_flatarchive') :
-                get_string('archive_success_size', 'local_flatarchive', display_size($size)),
+            'message' => $message,
             'downloadurl' => new \moodle_url('/local/flatarchive/serve_temp.php', ['token' => $token, 'sesskey' => sesskey()]),
         ];
     }
