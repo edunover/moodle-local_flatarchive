@@ -79,6 +79,10 @@ $cms = $modinfo->get_cms();
 
 // Validate the whole selection before creating any files.
 $cmids = \local_flatarchive\archive\selection::validate($modinfo, $cmids);
+
+// An authorised course export is a bulk operation, bounded by Moodle's administrator limits.
+raise_memory_limit(MEMORY_EXTRA);
+\core_php_time_limit::raise(300);
 $workspace = temporary_archive::create();
 $tempdir = $workspace['directory'];
 try {

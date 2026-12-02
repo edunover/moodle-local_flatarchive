@@ -55,6 +55,7 @@ Pour chaque cas, consignez : **Réussi / Échec / Non testé**, le résultat obt
 - Archive de consultation, pas une sauvegarde restaurable ni un lecteur d’activités interactives. Les notes ne sont pas recalculées.
 - IMS/SCORM et `mod_hvp` exclus. H5P natif : Course Presentation, Interactive Video, Question Set, Drag and Drop, Drag the Words, avec les éléments imbriqués pris en charge.
 - Génération synchrone : les limites de mémoire, temps et stockage du serveur peuvent affecter les gros cours.
+- Les exports autorisés demandent à Moodle sa mémoire supplémentaire (`MEMORY_EXTRA`) et un délai de 300 secondes. Les limites imposées par l’administration et l’hébergeur restent applicables. Les parcours HTML de finalisation traitent les nœuds progressivement pour éviter les listes complètes en mémoire. Les documents eux-mêmes sont encore chargés en mémoire ; un très gros rapport peut donc dépasser les ressources disponibles.
 - Paramètres documentaires sélectionnés ; options spécifiques aux formats de cours tiers exclues.
 - Liens et médias externes restent dépendants de leurs fournisseurs. Les pièces jointes originales ne sont pas désinfectées.
 - La maturité Bêta n’est pas une garantie de conformité réglementaire, de conservation à durée illimitée ou d’absence de vulnérabilités. Consultez [SECURITY.md](../SECURITY.md).

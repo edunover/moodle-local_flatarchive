@@ -67,7 +67,11 @@ final class appearance {
      */
     public static function decorate(\DOMDocument $dom, bool $stylesheet): void {
         $xpath = new \DOMXPath($dom);
-        foreach ($xpath->query('//body | //body//*') as $node) {
+        $body = $dom->getElementsByTagName('body')->item(0);
+        foreach ($body ? dom_traversal::nodes($body) : [] as $node) {
+            if (!($node instanceof \DOMElement)) {
+                continue;
+            }
             $tag = strtolower($node->nodeName);
             $classes = preg_split('/\s+/', trim($node->getAttribute('class')), -1, PREG_SPLIT_NO_EMPTY);
             $classes[] = 'flatarchive-' . $tag;

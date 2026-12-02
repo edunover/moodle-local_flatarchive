@@ -55,6 +55,7 @@ Record **Pass / Fail / Not tested**, the observed result and reproduction steps 
 - Reading archive, not a restorable backup or interactive activity player. Grades are not recalculated.
 - IMS/SCORM and `mod_hvp` excluded. Native H5P: Course Presentation, Interactive Video, Question Set, Drag and Drop, Drag the Words, with supported nested elements.
 - Generation is synchronous: server memory, time and disk limits may affect large courses.
+- Authorised exports request Moodle’s extra memory allowance (`MEMORY_EXTRA`) and a 300-second execution window. Administrator and hosting limits still apply. HTML finalisation walks nodes incrementally instead of collecting complete node lists. Documents themselves are still loaded into memory, so a very large report can exceed available resources.
 - Settings snapshots cover selected documentary fields; third-party course-format options are excluded.
 - External links/media depend on their providers. Original attachments are not disinfected.
 - Beta maturity does not guarantee regulatory compliance, unlimited retention or freedom from vulnerabilities. Read [SECURITY.md](../SECURITY.md).
