@@ -1,4 +1,4 @@
-# Architecture — build 2026101406
+# Architecture — build 2026120202
 
 See the [component and sequence diagrams (FR/EN)](UML.md) for a visual overview.
 
@@ -7,19 +7,19 @@ See the [component and sequence diagrams (FR/EN)](UML.md) for a visual overview.
 1. `lib.php` adds course navigation when the archive capability is present. `index.php` authenticates access and renders `templates/index.mustache`.
 2. `amd/src/selectors.js` calls `classes/external/get_tree.php` through Moodle `core/ajax`. Names are inserted as text; unsupported modules are disabled. `selection` supplies the same module/capability policy to the UI and server.
 3. The form submits course/module IDs and `sesskey` to `archive_process.php`. The endpoint requires login, the course archive capability, a valid session key and POST data. `selection::validate()` checks the entire selection against that course's `course_modinfo`, visibility and module capabilities before creating files.
-4. `temporary_archive::create()` allocates an independent random-token workspace in Moodle's temporary directory. Each exporter reads Moodle data through its database/file/native module APIs. There is no archive job database or background worker.
+4. `temporary_archive::create()` allocates an independent random-token workspace in Moodle's temporary directory. `prepare()` reserves download ownership in the current session, then the endpoint releases the session lock before bulk generation. Each exporter reads Moodle data through its database/file/native module APIs. There is no archive job database or background worker.
 5. The endpoint delegates to activity exporters (Page and Book are rendered directly). Exporters return rendered index items and generated filenames. Moodle file-area content is copied to isolated `files/<cmid>/<area>/<itemid>/` paths.
 6. `settings_snapshot::add()` writes permitted configuration pages and links; `index_icons::add()` copies installed Moodle icons. `local_flatarchive_group_index_links()` orders the course index by actual sections.
 7. `reports::write()` adds a local report index, moves report sections of successful activity exports to dedicated activity report pages, and delegates capability-gated course snapshots to `course_reports`. Then `layout::organise()` remaps every entry except `index.html` below `resources/`, rewrites known local URLs and invokes `html_safety::harden()` on generated HTML. Original file attachments are deliberately excluded from this transformation.
-8. Moodle's ZIP packer builds `archive.zip`. Only a successful build is registered in the user's session. An exception deletes the failed workspace.
-9. `serve_temp.php` rechecks login, session key, archive ownership/expiry and course capability before streaming the ZIP with private/no-store and nosniff headers.
+8. Moodle's ZIP packer builds `archive.zip`. Only a successful build publishes `download.json` atomically in that private workspace, with the safe download filename and an expiry one hour after completion. Registration never writes to the closed session; a pending or failed ZIP is not downloadable. An exception deletes the failed workspace.
+9. `serve_temp.php` rechecks login, session key, archive ownership/expiry and course capability before releasing its session lock and streaming the ZIP with private/no-store and nosniff headers.
 
 ## Code map
 
 | File/class | Responsibility and contract |
 |---|---|
 | `selection` | `supported(type)`, `permitted(cm)`, `validate(modinfo, ids)`: shared selection policy; no file writes. |
-| `temporary_archive` | `create()`, `register(token, course, name)`, `resolve(token)`: random workspace identity, session metadata and canonical path checks. Expired session entries are pruned on registration. |
+| `temporary_archive` | `create()`, `prepare(token, course)`, `register(token, course, name)`, `resolve(token)`: random workspace identity, session-bound reservation, atomic completion metadata and canonical path checks. Expired reservations are pruned before unlocking; pending bookkeeping expires within one day, while completed downloads expire after one hour. |
 | `paths` | `stem()` gives generated Page/Book names a unique identity suffix; `assets()` isolates file areas; `relative()` rejects traversal/absolute/control-character paths. |
 | `locallib.php` | Visibility badges, version label, installed module icons, Moodle file-area copying/link rewriting, checked writes, ordered section grouping. |
 | `classes/archive/math_content.php`, `math_parser.php` | Final-pass, bounded TeX-subset conversion to native MathML. Only generated body text is interpreted; source annotations and explicit fallback preserve unconverted formulas. No Moodle content filters or external renderer are invoked. |
@@ -52,7 +52,7 @@ Database export intentionally includes unapproved entries for authorised entry m
 
 ## Data and storage
 
-There are no plugin-owned persistent tables for new installations. The upgrade removes the old job table. Session metadata contains user ID, course ID, safe download filename and expiry; the 24-byte random token identifies the workspace. Generated files may contain personal data from the course. Temporary files are under `$CFG->tempdir/flatarchive`, outside the public web root in a correctly configured Moodle installation.
+There are no plugin-owned persistent tables for new installations. The upgrade removes the old job table. Session reservations contain user ID, course ID and a bookkeeping expiry; the 24-byte random token identifies the workspace. The private `download.json` file supplies the completed filename and download expiry. It is not included in the exported ZIP. Both the reservation and completed metadata must agree on user/course. Previous session-only archives remain valid until their original expiry. Generated files may contain personal data from the course. Temporary files are under `$CFG->tempdir/flatarchive`, outside the public web root in a correctly configured Moodle installation.
 
 One hour is the download authorisation lifetime, not a physical deletion deadline. Moodle's temp cleanup and local backups determine actual retention. A downloaded copy is independent of Moodle and cannot be revoked. Filesystem administrators and server backups remain outside the plugin's access-control boundary.
 

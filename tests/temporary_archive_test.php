@@ -42,6 +42,7 @@ final class temporary_archive_test extends \advanced_testcase {
      */
     private function archive(): array {
         $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], 42);
         file_put_contents($workspace['directory'] . '/archive.zip', 'test archive');
         temporary_archive::register($workspace['token'], 42, 'Course.zip');
         return $workspace;
@@ -125,6 +126,7 @@ final class temporary_archive_test extends \advanced_testcase {
      */
     public function test_missing_zip_cannot_be_registered(): void {
         $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], 42);
         $this->expectException(\moodle_exception::class);
         temporary_archive::register($workspace['token'], 42, 'Course.zip');
     }
@@ -157,4 +159,132 @@ final class temporary_archive_test extends \advanced_testcase {
         $this->expectException(\moodle_exception::class);
         temporary_archive::resolve($workspace['token']);
     }
+
+    /**
+     * Completing an export must not mutate the session that was already saved and unlocked.
+     */
+    public function test_completion_does_not_mutate_session(): void {
+        global $SESSION;
+        $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], 42);
+        $before = serialize($SESSION);
+        $started = time();
+        file_put_contents($workspace['directory'] . '/archive.zip', 'Complete ZIP');
+        temporary_archive::register($workspace['token'], 42, 'Completed.zip');
+        $this->assertSame($before, serialize($SESSION));
+        $resolved = temporary_archive::resolve($workspace['token']);
+        $this->assertSame('Completed.zip', $resolved['filename']);
+        $this->assertGreaterThanOrEqual($started + temporary_archive::LIFETIME, $resolved['expiresat']);
+        $this->assertLessThanOrEqual(time() + temporary_archive::LIFETIME, $resolved['expiresat']);
+        $this->assertSame($before, serialize($SESSION));
+    }
+
+    /**
+     * An archive being written is unavailable even when the session already owns its token.
+     */
+    public function test_incomplete_zip_is_not_downloadable(): void {
+        $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], 42);
+        file_put_contents($workspace['directory'] . '/archive.zip', 'Partial ZIP');
+        $this->expectException(\moodle_exception::class);
+        temporary_archive::resolve($workspace['token']);
+    }
+
+    /**
+     * Finishing cannot create a new session authorisation after the write lock was released.
+     */
+    public function test_unreserved_zip_cannot_be_registered(): void {
+        $workspace = temporary_archive::create();
+        file_put_contents($workspace['directory'] . '/archive.zip', 'Unreserved ZIP');
+        $this->expectException(\moodle_exception::class);
+        temporary_archive::register($workspace['token'], 42, 'Course.zip');
+    }
+
+    /**
+     * Completion metadata cannot change the authorised course.
+     */
+    public function test_registration_cannot_change_course(): void {
+        $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], 42);
+        file_put_contents($workspace['directory'] . '/archive.zip', 'ZIP');
+        $this->expectException(\moodle_exception::class);
+        temporary_archive::register($workspace['token'], 99, 'Other course.zip');
+    }
+
+    /**
+     * Re-registering a ZIP cannot renew its one-hour download window.
+     */
+    public function test_completed_archive_cannot_be_registered_again(): void {
+        $workspace = $this->archive();
+        $this->expectException(\moodle_exception::class);
+        temporary_archive::register($workspace['token'], 42, 'Course.zip');
+    }
+
+    /**
+     * Expiry and ownership in completed metadata must agree with the session reservation.
+     *
+     * @dataProvider invalid_metadata_provider
+     * @param string $change Invalid metadata variant
+     */
+    public function test_invalid_completion_metadata_is_rejected(string $change): void {
+        $workspace = $this->archive();
+        $path = $workspace['directory'] . '/download.json';
+        $data = json_decode(file_get_contents($path), true);
+        switch ($change) {
+            case 'expired':
+                $data['expiresat'] = time() - 1;
+                break;
+            case 'owner':
+                $data['userid']++;
+                break;
+            case 'course':
+                $data['courseid']++;
+                break;
+            case 'filename':
+                $data['filename'] = '../other.zip';
+                break;
+        }
+        file_put_contents($path, $change === 'broken' ? '{broken' : json_encode($data));
+        $this->expectException(\moodle_exception::class);
+        temporary_archive::resolve($workspace['token']);
+    }
+
+    /**
+     * Invalid completion states.
+     * @return array Test cases
+     */
+    public static function invalid_metadata_provider(): array {
+        return array_map(static fn($change) => [$change], ['expired', 'owner', 'course', 'filename', 'broken']);
+    }
+
+    /**
+     * The old session-only format remains downloadable until its existing expiry.
+     */
+    public function test_existing_session_archive_remains_available(): void {
+        global $SESSION, $USER;
+        $workspace = temporary_archive::create();
+        file_put_contents($workspace['directory'] . '/archive.zip', 'Legacy ZIP');
+        $SESSION->local_flatarchive_archives[$workspace['token']] = [
+            'userid' => (int)$USER->id, 'courseid' => 42, 'filename' => 'Legacy.zip', 'expiresat' => time() + 60,
+        ];
+        $archive = temporary_archive::resolve($workspace['token']);
+        $this->assertSame('Legacy.zip', $archive['filename']);
+        $this->assertSame('Legacy ZIP', file_get_contents($archive['path']));
+    }
+
+    /**
+     * A symlink cannot provide another export's completion metadata.
+     */
+    public function test_symlinked_completion_metadata_is_rejected(): void {
+        if (!function_exists('symlink') || PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Requires Unix symlink support.');
+        }
+        $workspace = $this->archive();
+        $other = $this->archive();
+        unlink($workspace['directory'] . '/download.json');
+        symlink($other['directory'] . '/download.json', $workspace['directory'] . '/download.json');
+        $this->expectException(\moodle_exception::class);
+        temporary_archive::resolve($workspace['token']);
+    }
+
 }

@@ -36,6 +36,7 @@ final class download_page_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
         $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], $course->id);
         file_put_contents($workspace['directory'] . '/archive.zip', 'Original export language');
         temporary_archive::register($workspace['token'], $course->id, 'Course.zip');
         $original = temporary_archive::resolve($workspace['token']);
@@ -74,6 +75,7 @@ final class download_page_test extends \advanced_testcase {
         $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
         $this->setUser($teacher);
         $workspace = temporary_archive::create();
+        temporary_archive::prepare($workspace['token'], $course->id);
         file_put_contents($workspace['directory'] . '/archive.zip', 'Archive');
         temporary_archive::register($workspace['token'], $course->id, 'Course.zip');
         $this->assertSame($course->id, download_page::get($workspace['token'])['course']->id);

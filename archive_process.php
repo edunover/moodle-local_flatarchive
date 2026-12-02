@@ -86,6 +86,16 @@ raise_memory_limit(MEMORY_EXTRA);
 $workspace = temporary_archive::create();
 $tempdir = $workspace['directory'];
 try {
+    temporary_archive::prepare($workspace['token'], $courseid);
+    // Resolve group selections while their session defaults can still be saved.
+    groups_get_course_group($course, true);
+    foreach ($cmids as $cmid) {
+        if (in_array($cms[$cmid]->modname, ['choice', 'quiz', 'lesson'], true)) {
+            groups_get_activity_group($cms[$cmid]);
+        }
+    }
+    // Long-running exports must not block other requests from the same browser session.
+    \core\session\manager::write_close();
     $names = \local_flatarchive\archive\participant_names::for_course($context, $courseoptions);
     $sharedfolder = $tempdir . '/shared';
     mkdir($sharedfolder, 0755, true);

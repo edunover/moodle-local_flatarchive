@@ -56,6 +56,7 @@ Record **Pass / Fail / Not tested**, the observed result and reproduction steps 
 - IMS/SCORM and `mod_hvp` excluded. Native H5P: Course Presentation, Interactive Video, Question Set, Drag and Drop, Drag the Words, with supported nested elements.
 - Generation is synchronous: server memory, time and disk limits may affect large courses.
 - Authorised exports request Moodle’s extra memory allowance (`MEMORY_EXTRA`) and a 300-second execution window. Administrator and hosting limits still apply. HTML finalisation walks nodes incrementally instead of collecting complete node lists. Documents themselves are still loaded into memory, so a very large report can exceed available resources.
+- The browser session lock is released before generation and ZIP transfer, allowing other tabs in the same session to continue. Download ownership is reserved before unlocking; the ZIP becomes available only after successful completion, for one hour. This does not remove server CPU, memory or database load.
 - Settings snapshots cover selected documentary fields; third-party course-format options are excluded.
 - External links/media depend on their providers. Original attachments are not disinfected.
 - Beta maturity does not guarantee regulatory compliance, unlimited retention or freedom from vulnerabilities. Read [SECURITY.md](../SECURITY.md).

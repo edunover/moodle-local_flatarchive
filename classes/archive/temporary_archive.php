@@ -37,28 +37,73 @@ final class temporary_archive {
     }
 
     /**
-     * Register a successfully generated ZIP in the current user's session.
-     * @param string $token Workspace token.
-     * @param int $courseid Course ID.
-     * @param string $filename Download filename.
+     * Reserve a token in the session before releasing its write lock for generation.
+     *
+     * A pending reservation never permits downloading a partial ZIP. Its longer
+     * bookkeeping lifetime is independent of the one-hour completed download window.
+     *
+     * @param string $token Workspace token
+     * @param int $courseid Course ID
      */
-    public static function register(string $token, int $courseid, string $filename): void {
+    public static function prepare(string $token, int $courseid): void {
         global $SESSION, $USER;
-        $directory = self::directory($token);
-        if (!is_file($directory . '/archive.zip') || is_link($directory . '/archive.zip')) {
-            throw new \moodle_exception('archivefailed', 'local_flatarchive');
-        }
+        self::directory($token);
         foreach ($SESSION->local_flatarchive_archives ?? [] as $oldtoken => $entry) {
             if (($entry['expiresat'] ?? 0) <= time()) {
                 unset($SESSION->local_flatarchive_archives[$oldtoken]);
             }
         }
+        if (isset($SESSION->local_flatarchive_archives[$token])) {
+            throw new \moodle_exception('archivefailed', 'local_flatarchive');
+        }
         $SESSION->local_flatarchive_archives[$token] = [
+            'userid' => (int)$USER->id,
+            'courseid' => $courseid,
+            'expiresat' => time() + DAYSECS,
+            'prepared' => true,
+        ];
+    }
+
+    /**
+     * Publish completed download metadata without changing or reopening the session.
+     *
+     * @param string $token Previously reserved workspace token
+     * @param int $courseid Course ID
+     * @param string $filename Download filename
+     */
+    public static function register(string $token, int $courseid, string $filename): void {
+        global $SESSION, $USER;
+        $entry = $SESSION->local_flatarchive_archives[$token] ?? null;
+        if (
+            empty($entry['prepared']) || (int)$entry['userid'] !== (int)$USER->id ||
+            (int)$entry['courseid'] !== $courseid || $entry['expiresat'] <= time()
+        ) {
+            throw new \moodle_exception('archivefailed', 'local_flatarchive');
+        }
+        $directory = self::directory($token);
+        $metadata = $directory . '/download.json';
+        if (
+            !is_file($directory . '/archive.zip') || is_link($directory . '/archive.zip') ||
+            file_exists($metadata) || is_link($metadata)
+        ) {
+            throw new \moodle_exception('archivefailed', 'local_flatarchive');
+        }
+        $data = json_encode([
             'userid' => (int)$USER->id,
             'courseid' => $courseid,
             'filename' => clean_filename($filename),
             'expiresat' => time() + self::LIFETIME,
-        ];
+        ], JSON_THROW_ON_ERROR);
+        $temporary = $directory . '/download-' . bin2hex(random_bytes(12)) . '.tmp';
+        try {
+            if (file_put_contents($temporary, $data, LOCK_EX) !== strlen($data) || !rename($temporary, $metadata)) {
+                throw new \moodle_exception('archivefailed', 'local_flatarchive');
+            }
+        } finally {
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
+        }
     }
 
     /**
@@ -73,6 +118,23 @@ final class temporary_archive {
             throw new \moodle_exception('filenotfound', 'error');
         }
         $directory = self::directory($token);
+        if (!empty($entry['prepared'])) {
+            $metadata = $directory . '/download.json';
+            if (!is_file($metadata) || !is_readable($metadata) || is_link($metadata) || filesize($metadata) > 4096) {
+                throw new \moodle_exception('filenotfound', 'error');
+            }
+            $completed = json_decode(file_get_contents($metadata), true);
+            if (
+                !is_array($completed) || ($completed['userid'] ?? null) !== (int)$entry['userid'] ||
+                ($completed['courseid'] ?? null) !== (int)$entry['courseid'] ||
+                !is_int($completed['expiresat'] ?? null) || $completed['expiresat'] <= time() ||
+                !is_string($completed['filename'] ?? null) || clean_filename($completed['filename']) !== $completed['filename']
+            ) {
+                throw new \moodle_exception('filenotfound', 'error');
+            }
+            $entry = $completed;
+        }
+        // Existing archives created before session unlocking retain their original expiry and ownership checks.
         $file = $directory . '/archive.zip';
         if (!is_file($file) || !is_readable($file) || is_link($file)) {
             throw new \moodle_exception('filenotfound', 'error');

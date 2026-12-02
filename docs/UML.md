@@ -112,6 +112,8 @@ sequenceDiagram
     else Sélection valide
         C->>T: Créer un dossier temporaire et un jeton
         T-->>C: Dossier de travail et jeton
+        C->>T: Réserver le jeton pour cette session et cet utilisateur
+        C->>M: Libérer le verrou de session avant le traitement long
         C->>M: Lire le CSS institutionnel enregistré
         C->>C: Préparer les feuilles de style
         loop Pour chaque activité sélectionnée
@@ -135,7 +137,7 @@ sequenceDiagram
         F-->>C: Fichiers prêts à compresser
         C->>M: Créer le ZIP
         M-->>C: Archive créée
-        C->>T: Enregistrer le jeton dans la session
+        C->>T: Publier les métadonnées de fin sans modifier la session
         Note over T: Archive liée à l’utilisateur et à sa session<br/>Disponible pendant une heure
         C-->>U: Rediriger vers download.php
         U->>D: Afficher la page de téléchargement
