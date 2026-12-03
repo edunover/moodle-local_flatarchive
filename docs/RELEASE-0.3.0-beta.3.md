@@ -26,7 +26,7 @@ Les [correctifs de la bêta.2](https://github.com/edunover/moodle-local_flatarch
 
 ### Tests attendus
 
-Suivez le **[guide du testeur FR](https://github.com/edunover/moodle-local_flatarchive/blob/v0.3.0-beta.3/docs/BETA_TESTING.fr.md)**. Priorités : cours volumineux, dernier participant/dernières lignes des rapports, export avec et sans Participants, second onglet pendant la génération, durée stable après changement de langue et consultation hors ligne.
+Suivez le **[guide du testeur FR à jour](https://github.com/edunover/moodle-local_flatarchive/blob/main/docs/BETA_TESTING.fr.md)**. Révision du 3 décembre 2026 : neuf parcours **B3-01 à B3-09** avec préparation, étapes et résultats attendus — installation, sous-sections, pseudonymes, mentions/fichiers, grands cours, session, durée, téléchargement et consultation hors ligne. Les anciens correctifs sont vérifiés en non-régression avec la bêta.3.
 
 L’export d’un cours de **1 001 participants sur Moodle 5.3** et les pseudonymes ont été validés manuellement avec le correctif préparatoire. Le déverrouillage de session et l’affichage du temps restent à confirmer sur les sites des testeurs avec ce build. La CI utilise Moodle Plugin CI, PHPUnit sur 16 combinaisons Moodle/PHP, `moodle-extra` et les contrôles JavaScript/paquet. Les résultats exacts sont disponibles dans les [exécutions GitHub](https://github.com/edunover/moodle-local_flatarchive/actions/workflows/tests.yml).
 
@@ -64,7 +64,7 @@ All [beta.2 corrections](https://github.com/edunover/moodle-local_flatarchive/bl
 
 ### Requested checks
 
-Follow the **[English tester guide](https://github.com/edunover/moodle-local_flatarchive/blob/v0.3.0-beta.3/docs/BETA_TESTING.en.md)**. Priorities: large courses, final participant/report rows, Participants enabled/disabled, a second tab during generation, stable duration after language changes and offline viewing.
+Follow the **[current English tester guide](https://github.com/edunover/moodle-local_flatarchive/blob/main/docs/BETA_TESTING.en.md)**. 3 December 2026 revision: nine journeys **B3-01 to B3-09**, with setup, steps and expected results — installation, subsections, pseudonyms, mentions/files, large courses, session, duration, downloads and offline viewing. Earlier fixes are regression-tested on beta.3.
 
 Export of a course with **1,001 participants on Moodle 5.3** and participant pseudonyms were manually validated using the preparatory fix. Session unlocking and duration display still need confirmation on testers’ sites with this build. CI uses Moodle Plugin CI, PHPUnit across 16 Moodle/PHP combinations, `moodle-extra` and JavaScript/package checks. Exact results are available in [GitHub runs](https://github.com/edunover/moodle-local_flatarchive/actions/workflows/tests.yml).
 

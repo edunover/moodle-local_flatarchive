@@ -4,7 +4,7 @@
 
 [English](BETA_TESTING.en.md) · [README](../README.fr.md)
 
-Build **2026120203**. Cette bêta ajoute les sous-sections natives, la pseudonymisation des participants, la réduction des allocations mémoire lors de la finalisation HTML, la libération de la session et la durée de génération affichée.
+**Version à tester : 0.3.0-beta.3 — build 2026120203.** Guide révisé le **3 décembre 2026**. Cette bêta ajoute les sous-sections natives, la pseudonymisation des participants, la réduction des allocations mémoire lors de la finalisation HTML, la libération de la session et la durée de génération affichée.
 
 ## Préparer votre environnement
 
@@ -14,28 +14,144 @@ Téléchargez **[local_flatarchive-0.3.0-beta.3.zip](https://github.com/edunover
 
 Les archives peuvent contenir des données personnelles. Ne joignez jamais une archive réelle, des noms d’étudiants, notes, remises, mots de passe, jetons ou clés de session à une issue publique. Ne publiez pas une archive sur le domaine authentifié de Moodle.
 
-## Vérifications de la bêta.3
+## Parcours spécifiques à la bêta.3
 
-1. Dans un cours avec les sous-sections activées, placez une activité avant et après une sous-section contenant deux activités. Exportez la sous-section entière, puis une seule de ses activités. Vérifiez leur ordre dans l’index hors ligne et l’absence des activités exclues.
-2. Faites remettre un devoir, répondre à un sondage et terminer un test au même compte fictif. Exportez les activités avec Notes et Rapports en décochant Participants. Retrouvez le même pseudonyme dans les résultats des trois activités et le carnet de notes. Vérifiez qu’un second compte homonyme reçoit un pseudonyme distinct.
-3. Recommencez avec Participants coché et vérifiez les noms que votre rôle peut consulter. Testez aussi un devoir en correction anonyme et un feedback anonyme avec les deux réglages.
-4. Ajoutez le nom complet du participant au texte d’une réponse et au nom d’une pièce jointe. Dans l’archive pseudonymisée, vérifiez le remplacement et ouvrez le lien. Le contenu interne du document reste à contrôler avant diffusion.
+Effectuez les tests ci-dessous avec **0.3.0-beta.3 (2026120203)**, y compris les contrôles des anciens correctifs. Il n’est pas demandé de réinstaller la bêta.2.
 
-5. Sur un cours de test volumineux (par exemple 1 001 participants), exportez d’abord Participants seul, puis les Notes/Rapports pertinents et enfin les activités. Comparez les nombres de participants et de résultats avec le périmètre accessible dans Moodle, en vérifiant aussi les dernières lignes. Notez le temps, la taille et les limites serveur.
-6. Pendant un export long, ouvrez le tableau de bord ou un autre cours dans un second onglet **de la même session**, sans attendre la fin de l’export. Répétez pendant le téléchargement d’un ZIP volumineux. La navigation ne doit plus attendre le verrou de session de Flat Archive ; la charge du serveur peut encore la ralentir.
-7. Sur « Archive générée », vérifiez la taille et le **temps de génération** (par exemple « Votre archive a été générée. (951.7 Ko) — Temps de génération : 2 min 35 s. »). Actualisez, changez la langue, téléchargez deux fois : durée et ZIP inchangés, libellé traduit, aucun nouvel export. L’heure de téléchargement ne doit pas prolonger la validité initiale d’une heure après génération.
+Pour chaque identifiant, consignez **Réussi / Échec / Non testé / Non applicable**, avec un motif pour les deux derniers statuts. Une fonction absente de votre version de Moodle est « Non applicable » ; un test non effectué n’est pas validé. Utilisez uniquement des comptes fictifs et des données synthétiques pour ces parcours.
 
-L’export de 1 001 participants sur Moodle 5.3 et les pseudonymes ont été validés manuellement avec le correctif préparatoire. La navigation concurrente et l’affichage du temps restent à confirmer sur les sites des testeurs avec ce build publié.
+| Identifiant | Parcours | Environnement nécessaire |
+|---|---|---|
+| [B3-01](#b3-01) | Installation ou mise à jour et contrôle du build | Une instance Moodle de test |
+| [B3-02](#b3-02) | Sous-sections : export complet et partiel | Sous-sections natives disponibles et activées |
+| [B3-03](#b3-03) | Pseudonymes cohérents dans les résultats | Comptes fictifs avec réponses et notes |
+| [B3-04](#b3-04) | Noms dans les textes/fichiers et anonymat natif | Réponse signée et pièce jointe fictives |
+| [B3-05](#b3-05) | Cours volumineux et complétude des rapports | Jeu de données synthétique, idéalement 1 001 participants |
+| [B3-06](#b3-06) | Navigation pendant l’export et le téléchargement | Export assez long, deux onglets de la même session |
+| [B3-07](#b3-07) | Taille, durée et changement de langue | Export terminé ; langues FR/EN si installées |
+| [B3-08](#b3-08) | Téléchargements répétés, session et expiration | Deux sessions distinctes ; suivi après une heure |
+| [B3-09](#b3-09) | Consultation hors ligne du résultat | ZIP extrait intégralement |
 
-## Vérifications ciblées de la bêta.2
+<a id="b3-01"></a>
+### B3-01 — Installer et identifier la version testée
 
-- **LaTeX — issue #6 :** reprenez le contenu du signalement, avec des formules en ligne et en bloc dans une Page, une zone Texte et média et une description d’activité. Exportez avec et sans Paramètres, puis consultez l’archive décompressée hors ligne. Les notations courantes doivent apparaître en MathML statique ; une notation non prise en charge doit conserver sa source complète avec un avertissement. Précisez le navigateur et sa version, et une formule non sensible en cas de différence. M01 a été validé par le mainteneur sur Moodle 4.5 avec et sans Paramètres dans le build fix.6 ; une confirmation sur le contenu du testeur reste bienvenue. Consultez le [périmètre mathématique](MATH.md).
-- **Test + Compilatio — issue #5 :** sur un site de test où Compilatio est activé pour le Test, reproduisez l’export initial. Incluez une question Composition native et, si possible, une tentative contenant une réponse et une pièce jointe. Vérifiez Questionnaire et solutions, les réponses enregistrées, les fichiers et commentaires de correction autorisés. L’archive doit se générer sans exception liée à l’identifiant d’utilisation 0 ; les réglages Compilatio doivent rester inchangés. **La validation avec Compilatio réel reste attendue et l’issue #5 demeure ouverte.** Q01 a été validé en interne ; les tests automatisés utilisent une intégration antiplagiat simulée. Les rapports et scores Compilatio ne sont pas exportés.
-- Répondez dans l’[issue #6](https://github.com/edunover/moodle-local_flatarchive/issues/6) ou l’[issue #5](https://github.com/edunover/moodle-local_flatarchive/issues/5), en indiquant le build **2026120203**, les versions Moodle/PHP/navigateur, les cas testés et le résultat. Le téléchargement public ne nécessite pas de compte GitHub ; les commentaires en nécessitent un. Un retour privé est également possible à [christophe@edunover.eu](mailto:christophe@edunover.eu), sans archive de cours sensible.
+1. Notez la version actuelle du plugin et le style CSS enregistré, puis installez le ZIP officiel de la bêta.3 sur votre instance de test. Pour une mise à jour depuis la bêta.2 ou un build préparatoire, ne désinstallez pas le plugin.
+2. Terminez la mise à jour Moodle et ouvrez Flat Archive depuis un cours accessible.
+3. Générez une petite archive avec une Page native et Paramètres, puis vérifiez son pied de page.
 
-## Parcours de validation
+**Résultat attendu :** installation terminée, cours et CSS conservés, accès au plugin ; le pied de page de la nouvelle archive indique **0.3.0-beta.3 (2026120203)** et la maturité Bêta. Une archive créée avant la mise à jour conserve son ancien pied de page.
 
-Pour chaque cas, consignez : **Réussi / Échec / Non testé**, le résultat obtenu et les étapes de reproduction. « Non testé » ne constitue pas une validation.
+**À transmettre :** installation neuve ou mise à jour, version de départ, build constaté et résultat.
+
+<a id="b3-02"></a>
+### B3-02 — Sélectionner les sous-sections natives
+
+**Préparation :** une activité avant et après une sous-section contenant deux activités natives. Si les sous-sections natives ne sont pas disponibles, indiquez « Non applicable » sans installer de plugin tiers pour ce test.
+
+1. Dans la sélection Flat Archive, cochez la sous-section entière et les activités voisines, puis exportez.
+2. Recommencez en ne sélectionnant qu’une activité de cette sous-section.
+3. Répétez avec Paramètres activé puis désactivé ; ouvrez les liens produits dans chaque archive.
+
+**Résultat attendu :** l’ordre du cours est conservé, chaque activité choisie apparaît une seule fois, les activités exclues n’apparaissent pas et les liens ouvrent le bon contenu. Désactiver Paramètres exclut les pages de paramètres du cours, des sections et des activités. Les droits d’accès restent applicables.
+
+**À transmettre :** version Moodle, format de cours, sélection exacte et éventuels doublons, omissions ou liens cassés.
+
+<a id="b3-03"></a>
+### B3-03 — Vérifier les pseudonymes entre activités et rapports
+
+**Préparation :** deux comptes fictifs ayant des réponses identifiables dans un Devoir, un Sondage et un Test, avec des notes. Utilisez un compte exportateur autorisé à consulter ces résultats et les participants.
+
+1. Sélectionnez ces activités et les options Notes/Rapports, en décochant Participants.
+2. Repérez la réponse du même compte fictif dans les trois activités et le carnet de notes.
+3. Recommencez en cochant Participants. Dans un essai complémentaire, donnez le même nom complet aux deux comptes pour tester les homonymes dans les résultats attribués à chaque utilisateur.
+
+**Résultat attendu :** sans Participants, sa page et son lien sont absents ; les identités des résultats utilisent des noms de type `flatarchive_anon_0001`. Une personne conserve le même pseudonyme **dans une archive**, et deux comptes homonymes ont des pseudonymes distincts dans leurs résultats. Avec Participants, les noms consultables selon les droits Moodle sont présents. Les pseudonymes ne sont pas tenus de rester identiques entre deux exports distincts ; leur numéro n’est pas l’identifiant Moodle.
+
+**À transmettre :** activités et rapports vérifiés, options sélectionnées, cohérence des pseudonymes ; uniquement des exemples fictifs.
+
+<a id="b3-04"></a>
+### B3-04 — Vérifier les mentions, les fichiers et l’anonymat existant
+
+1. Placez le nom complet d’un participant fictif dans une réponse et dans le nom d’une pièce jointe, puis exportez avec Participants décoché.
+2. Vérifiez le remplacement de cette mention dans la page générée et du nom du fichier dans l’archive ; ouvrez la pièce jointe depuis le lien exporté.
+3. Si vous disposez d’un Feedback anonyme et d’un Devoir en correction anonyme, exportez-les avec et sans Participants. Comparez au contenu autorisé pour le même compte dans Moodle.
+
+**Résultat attendu :** les noms complets reconnus sont remplacés et les liens vers les fichiers renommés fonctionnent. Pour une mention libre commune à deux homonymes, le plugin ne doit pas l’attribuer arbitrairement au pseudonyme de l’un d’eux. Les protections natives d’anonymat restent respectées selon les droits du compte exportateur.
+
+**Limite à contrôler :** le contenu interne des pièces jointes reste inchangé. Signatures abrégées, adresses et autres indices peuvent subsister ; ce réglage ne garantit pas une anonymisation complète avant diffusion.
+
+<a id="b3-05"></a>
+### B3-05 — Exporter un cours volumineux sans perdre les dernières lignes
+
+**Préparation :** un cours de test avec de nombreux comptes synthétiques, idéalement 1 001, et des résultats enregistrés. Notez le nombre réel de participants et le nombre de résultats accessibles avec votre rôle et vos groupes. Un volume inférieur reste utile : indiquez-le.
+
+1. Exportez uniquement Paramètres, sans activité, pour établir un point de comparaison.
+2. Exportez uniquement Participants, toujours sans activité.
+3. Ajoutez progressivement Notes, Rapports et des activités avec des résultats, puis refaites un export avec Participants décoché pour vérifier aussi le mode pseudonyme.
+4. Dans les archives, comparez les effectifs et résultats avec le périmètre Moodle autorisé. Vérifiez explicitement le dernier participant et les dernières lignes de chaque grand rapport, ainsi que leurs liens.
+
+**Résultat attendu :** une archive complète est produite dans les ressources disponibles ; aucun résultat n’est silencieusement tronqué. Les effectifs peuvent différer entre l’annuaire Participants et les rapports selon les inscriptions actives, les groupes et les droits : comparez chaque page à son propre périmètre.
+
+**À transmettre :** nombre de participants, activités/résultats, options, durée, taille ZIP, versions Moodle/PHP et limites de mémoire/temps si connues. En cas d’échec, indiquez l’étape exacte et l’erreur nettoyée. Le plugin demande les ressources supplémentaires Moodle et 300 secondes ; cela ne supprime pas les limites de l’hébergeur ni ne garantit tous les volumes.
+
+<a id="b3-06"></a>
+### B3-06 — Continuer à naviguer dans la même session
+
+1. Ouvrez deux onglets Moodle du même navigateur et du même compte, dans **la même session habituelle**. Vérifiez que le tableau de bord répond avant le test.
+2. Dans le premier onglet, lancez l’export long de B3-05. Pendant sa génération, ouvrez le tableau de bord ou un autre cours dans le second onglet.
+3. Après génération, recommencez pendant le téléchargement d’un ZIP assez volumineux pour observer le transfert.
+
+**Résultat attendu :** le second onglet n’attend plus la fin de la génération ou du téléchargement pour répondre à cause du verrou de session Flat Archive. Une charge serveur importante peut encore ralentir les pages. Un export instantané ne permet pas de conclure : indiquez « Non testé » pour la concurrence.
+
+**À transmettre :** navigation pendant génération et pendant transfert évaluées séparément, temps d’attente observé et fin éventuelle de l’attente exactement au moment où l’export se termine. Si le site ralentit, comparez aussi avec une session privée ou un autre compte pour distinguer verrou de session et charge générale.
+
+<a id="b3-07"></a>
+### B3-07 — Afficher et conserver le temps de génération
+
+1. Générez une archive et notez approximativement le temps écoulé jusqu’à la confirmation, sans inclure le transfert du ZIP.
+2. Sur « Archive générée », relevez la taille et le **temps de génération** du message de succès. Le titre principal doit rester court ; le temps est dans le message.
+3. Actualisez la page, changez sa langue en français/anglais si ces langues sont installées, puis téléchargez de nouveau le ZIP.
+
+**Résultat attendu :** taille et durée sont affichées. La durée correspond à la génération et à la compression, pas à l’attente sur la page ni au temps de téléchargement. Elle est arrondie à la seconde supérieure et peut différer du chronométrage du navigateur à cause des étapes réseau. Après actualisation/changement de langue, la même durée et le même ZIP sont conservés ; seuls les libellés et la présentation de la durée changent. La langue du contenu déjà archivé reste celle de l’export.
+
+**À transmettre :** message affiché avant/après, durée approximative mesurée et éventuel problème de langue ou de nouvelle génération.
+
+<a id="b3-08"></a>
+### B3-08 — Conserver les protections du téléchargement
+
+1. Téléchargez deux fois la même archive dans l’heure suivant la fin de génération et depuis la même session. Comparez les fichiers (empreinte SHA-256 si vous disposez d’un outil).
+2. Dans une fenêtre privée, authentifiez-vous séparément avec le même compte, puis ouvrez le lien de confirmation de cette archive. Ne publiez pas ce lien dans votre retour.
+3. Dans la session d’origine, réessayez après plus d’une heure suivant la fin de génération, sans relancer d’export. Cette étape peut être vérifiée plus tard et doit être indiquée séparément.
+
+**Résultat attendu :** les téléchargements autorisés donnent le même ZIP ; une autre session ne peut pas récupérer l’archive, même avec le même compte. Après expiration, l’ancien lien est refusé. Actualiser, changer de langue ou télécharger ne prolonge pas l’échéance. L’expiration de l’accès n’implique pas l’effacement immédiat du fichier temporaire sur le serveur.
+
+<a id="b3-09"></a>
+### B3-09 — Consulter le résultat hors ligne
+
+1. Extrayez entièrement une archive des parcours précédents, puis coupez la connexion et ouvrez `index.html`.
+2. Parcourez les sous-sections exportées, activités, paramètres, notes et rapports choisis ; vérifiez les retours à l’index.
+3. Ouvrez les images et pièces jointes locales, notamment celles renommées en mode pseudonyme. Vérifiez le style institutionnel et quelques formules courantes si le cours en contient.
+
+**Résultat attendu :** seuls `index.html` et `resources/` sont à la racine ; les pages, styles et fichiers locaux fonctionnent sans Moodle. Le contenu reste statique et les activités ne sont pas rejouables. Les destinations externes et médias distants peuvent nécessiter Internet. Une chaîne de traduction en doubles crochets ou un lien local cassé est à signaler.
+
+## Non-régression à vérifier avec la bêta.3
+
+Ces cas proviennent de signalements antérieurs, mais **tous se testent avec le build 2026120203**. Ils ne constituent pas un parcours d’installation de la bêta.2.
+
+| Cas | Manipulation sur la bêta.3 | Résultat attendu |
+|---|---|---|
+| R-01 — Leçon, #1 | Exportez une Leçon sans description, avec puis sans Paramètres. Réutilisez un jeu de reproduction avec description `NULL` si disponible, sans modifier directement une base de production. | Aucun échec lié à une description vide ou `NULL`. |
+| R-02 — Restrictions, #2 | Exportez les paramètres de sections et activités ayant plusieurs conditions ET/OU. | Conditions lisibles et regroupements conservés, sans exception de type. |
+| R-03 — Base de données, #3 | Exportez une activité vide puis avec fiches, avec modèles de liste/fiche et CSS vides ; réutilisez le cas `NULL` si disponible. Répétez avec/sans Paramètres. | Export terminé ; affichage de secours lisible et liens locaux fonctionnels. |
+| R-04 — Catégories, #4 | Exportez les paramètres d’un cours placé dans des catégories imbriquées. | Chemin complet de la racine à la catégorie du cours. |
+| R-05 — Composition/Compilatio, #5 | Sur un site déjà équipé de Compilatio, exportez un Test avec une Composition, une réponse et une pièce jointe, Compilatio activé. Sans cette configuration, marquez le cas Compilatio « Non applicable » et vérifiez la Composition native. | Pas d’erreur sur l’identifiant d’utilisation 0 ; réponses, fichiers et commentaires autorisés conservés ; réglages Compilatio inchangés. Ses rapports/scores ne sont pas exportés. |
+| R-06 — LaTeX, #6 | Exportez les formules en ligne/en bloc d’une Page, d’une zone Texte et média et d’une description, avec/sans Paramètres ; ouvrez hors ligne. | Notations prises en charge en MathML statique ; source complète et avertissement pour les autres. Voir le [périmètre mathématique](MATH.md). |
+
+**État des validations :** les pseudonymes et l’export de 1 001 participants sur Moodle 5.3 ont été confirmés manuellement avec le correctif préparatoire. La navigation concurrente et la durée affichée restent à confirmer sur les sites des testeurs avec le build publié. Les tests automatisés réussis ne remplacent pas ces essais terrain. La validation avec Compilatio réel reste attendue dans l’[issue #5](https://github.com/edunover/moodle-local_flatarchive/issues/5) ; les tests automatisés simulent cette intégration. Les retours sur les formules originales sont bienvenus dans l’[issue #6](https://github.com/edunover/moodle-local_flatarchive/issues/6).
+
+## Vérifications générales complémentaires
+
+Ces contrôles complètent les parcours B3-01 à B3-09. Utilisez les mêmes statuts et indiquez les types d’activités effectivement vérifiés.
 
 | Cas | Manipulation | Résultat attendu |
 |---|---|---|
@@ -76,11 +192,15 @@ Version/build du plugin :
 Moodle / PHP / navigateur :
 Thème / format de cours / plugins concernés :
 Rôle et droits particuliers (sans identifiant personnel) :
-Cas testé et statut (Réussi / Échec / Non testé) :
+Identifiant du parcours (B3-01 à B3-09 ou R-01 à R-06) :
+Statut (Réussi / Échec / Non testé / Non applicable) et motif :
+Options Paramètres / Participants / Notes / Rapports :
 Étapes de reproduction avec données fictives :
 Résultat attendu :
 Résultat obtenu :
-Durée d’export / taille ZIP / volume approximatif du cours :
+Durée affichée / durée approximative observée / taille ZIP :
+Nombre de participants / activités / résultats / périmètre de groupes :
+B3-06 : navigation pendant génération / pendant téléchargement :
 Message d’erreur nettoyé des données personnelles et secrets :
 ```
 

@@ -4,7 +4,7 @@
 
 [Français](BETA_TESTING.fr.md) · [README](../README.md)
 
-Build **2026120203**. This beta adds native subsections, participant pseudonyms, lower-memory HTML finalisation, session unlocking and a displayed generation time.
+**Version to test: 0.3.0-beta.3 — build 2026120203.** Guide revised **3 December 2026**. This beta adds native subsections, participant pseudonyms, lower-memory HTML finalisation, session unlocking and a displayed generation time.
 
 ## Prepare your environment
 
@@ -14,28 +14,144 @@ Download **[local_flatarchive-0.3.0-beta.3.zip](https://github.com/edunover/mood
 
 Archives may contain personal data. Never attach real archives, student names, grades, submissions, passwords, tokens or session keys to public issues. Do not serve archives under Moodle's authenticated origin.
 
-## Beta.3 checks
+## Beta.3-specific validation journeys
 
-1. In a course with native subsections enabled, place an activity on either side of a subsection containing two activities. Export the entire subsection, then just one child. Check the order in the offline index and that excluded activities are absent.
-2. Have one test account submit an assignment, answer a choice and complete a quiz. Export these activities with Grades and Reports selected and Participants cleared. Check for the same pseudonym across the three activities and the gradebook. Give a second account the same name and verify its results use a distinct pseudonym.
-3. Repeat with Participants selected and check the names your role can see. Also test a blind-marked assignment and anonymous feedback in both modes.
-4. Put the participant’s full name in a response and an attachment filename. Check that the generated page and filename show the pseudonym and the attachment link opens. Review the document itself before sharing it.
+Run every check below using **0.3.0-beta.3 (2026120203)**, including regression checks for earlier fixes. You do not need to reinstall beta.2.
 
-5. On a large test course (for example 1,001 participants), export Participants only, then relevant Grades/Reports, then activities. Compare participant/result counts against the accessible Moodle scope and inspect the final rows. Record duration, ZIP size and server limits.
-6. During a long export, open the dashboard or another course in a second tab **in the same session**. Repeat while downloading a large ZIP. Navigation should no longer wait for Flat Archive’s session lock; server load can still slow it down.
-7. On “Archive generated”, check the ZIP size and **generation time**. Refresh, change language and download twice: the duration and ZIP remain unchanged, the label is translated and no new export starts. Downloading must not extend the original one-hour window after generation.
+For each identifier, record **Pass / Fail / Not tested / Not applicable**, explaining the last two statuses. A feature absent from your Moodle version is “Not applicable”; an unperformed test is not a pass. Use only dummy accounts and synthetic data for these journeys.
 
-A course with 1,001 participants on Moodle 5.3 and participant pseudonyms were manually validated using the preparatory fix. Concurrent browsing and generation-time display still need confirmation on testers’ sites with this published build.
+| Identifier | Journey | Required setup |
+|---|---|---|
+| [B3-01](#b3-01) | Install/upgrade and verify the build | A Moodle test instance |
+| [B3-02](#b3-02) | Complete and partial native subsections | Native subsections available and enabled |
+| [B3-03](#b3-03) | Consistent pseudonyms across results | Dummy accounts with responses and grades |
+| [B3-04](#b3-04) | Names in text/files and native anonymity | A fictitious signature and attachment |
+| [B3-05](#b3-05) | Large courses and complete reports | Synthetic data, ideally 1,001 participants |
+| [B3-06](#b3-06) | Browse during generation and transfer | A long enough export, two same-session tabs |
+| [B3-07](#b3-07) | ZIP size, duration and language changes | Completed export; FR/EN if installed |
+| [B3-08](#b3-08) | Repeat downloads, session and expiry | Two separate sessions; follow-up after one hour |
+| [B3-09](#b3-09) | Offline viewing | Fully extracted ZIP |
 
-## Targeted beta.2 checks
+<a id="b3-01"></a>
+### B3-01 — Install and identify the tested version
 
-- **LaTeX — issue #6:** use the original content from the report, with inline and display formulas in a Page, a text/media area and an activity description. Export with and without Settings, then inspect the extracted archive offline. Common notation should render as static MathML; unsupported notation must retain the full source with a notice. Report browser/version and a non-sensitive formula if the result differs. M01 passed the maintainer's Moodle 4.5 checks with and without Settings on the fix.6 build; confirmation on the reporter's content remains welcome. See [math scope](MATH.md).
-- **Quiz + Compilatio — issue #5:** on a test site with Compilatio enabled for Quiz, reproduce the original export. Include a native Essay question and, where possible, a recorded attempt with text and an attachment. Inspect Questionnaire and solutions, recorded responses, attachments and authorised teacher feedback. The archive should generate without the usage-ID-0 exception; Compilatio settings must stay unchanged. **Real Compilatio validation is still pending and issue #5 remains open.** Q01 passed internally, and automated tests use a simulated plagiarism integration. Compilatio reports/scores are not exported.
-- Reply in the existing [issue #6](https://github.com/edunover/moodle-local_flatarchive/issues/6) or [issue #5](https://github.com/edunover/moodle-local_flatarchive/issues/5), specifying plugin build **2026120203**, Moodle/PHP/browser versions, the tested cases and the result. Public downloads need no GitHub account; issue replies do. Feedback can also be sent privately to [christophe@edunover.eu](mailto:christophe@edunover.eu), without sensitive course archives.
+1. Record the current plugin version and saved CSS, then install the official beta.3 ZIP on your test instance. When upgrading from beta.2 or a preparatory build, do not uninstall the plugin.
+2. Complete the Moodle upgrade and open Flat Archive from an accessible course.
+3. Generate a small archive containing a native Page and Settings, then inspect its footer.
 
-## Validation checklist
+**Expected:** installation completes, courses and CSS remain intact, and the plugin is accessible. The new archive footer shows **0.3.0-beta.3 (2026120203)** and Beta maturity. Archives generated before the upgrade keep their previous footer.
 
-Record **Pass / Fail / Not tested**, the observed result and reproduction steps for each case. “Not tested” is not a pass.
+**Report:** fresh installation or upgrade, starting version, observed build and outcome.
+
+<a id="b3-02"></a>
+### B3-02 — Select native subsections
+
+**Setup:** an activity before and after a subsection containing two native activities. If native subsections are unavailable, record “Not applicable”; do not install a third-party plugin for this check.
+
+1. Select the whole subsection and neighbouring activities in Flat Archive, then export.
+2. Repeat with only one activity inside the subsection selected.
+3. Repeat with Settings enabled and disabled; follow the links in each archive.
+
+**Expected:** course order is preserved, every selected activity appears once, excluded activities are absent, and links open the correct contents. Disabling Settings excludes course, section and activity settings pages. Access permissions still apply.
+
+**Report:** Moodle version, course format, exact selection, and any duplicates, omissions or broken links.
+
+<a id="b3-03"></a>
+### B3-03 — Check pseudonyms across activities and reports
+
+**Setup:** two dummy accounts with identifiable responses in an Assignment, Choice and Quiz, with grades. Export as an account authorised to view these results and participants.
+
+1. Select these activities and Grades/Reports, with Participants cleared.
+2. Locate one dummy account’s response in all three activities and the gradebook.
+3. Repeat with Participants enabled. As an additional check, give both dummy accounts the same full name to test distinct identities in user-attributed results.
+
+**Expected:** with Participants cleared, its page and link are absent; result identities use names such as `flatarchive_anon_0001`. One person keeps the same pseudonym **within an archive**, while two accounts with the same name have distinct pseudonyms in their results. With Participants enabled, names visible under Moodle permissions are retained. Pseudonyms need not stay identical across separate exports; their number is not the Moodle user ID.
+
+**Report:** checked activities/reports, selected options and pseudonym consistency; use fictitious examples only.
+
+<a id="b3-04"></a>
+### B3-04 — Check mentions, files and existing anonymity
+
+1. Put a dummy participant’s full name in a response and an attachment filename, then export with Participants cleared.
+2. Check replacement of the recognised name on the generated page and in the archived filename; open the attachment through its exported link.
+3. If an anonymous Feedback and a blind-marked Assignment are available, export them with and without Participants. Compare with what the same exporting account is allowed to see in Moodle.
+
+**Expected:** recognised full names are replaced and renamed file links work. A free-text name shared by two accounts must not be arbitrarily attributed to either account’s pseudonym. Native anonymity protections still apply according to the exporting account’s permissions.
+
+**Limit to check:** internal attachment contents remain unchanged. Abbreviated signatures, addresses and other identifying clues can remain; this option does not guarantee complete anonymisation before sharing.
+
+<a id="b3-05"></a>
+### B3-05 — Export a large course without losing the final rows
+
+**Setup:** a test course with many synthetic accounts, ideally 1,001, and recorded results. Note actual participant counts and results accessible under your role/group scope. A smaller sample is still useful: report its size.
+
+1. Export Settings only, with no activities, as a baseline.
+2. Export Participants only, still with no activities.
+3. Gradually add Grades, Reports and activities with results; repeat with Participants cleared to exercise pseudonymous mode too.
+4. Compare exported counts/results against the authorised Moodle scope. Explicitly check the last participant and the final rows of each large report, including their links.
+
+**Expected:** a complete archive is produced within available resources; results are not silently truncated. Participant-directory and report counts may differ because of active enrolments, groups and permissions: compare each page against its own scope.
+
+**Report:** participant count, activities/results, options, duration, ZIP size, Moodle/PHP versions and memory/time limits if known. On failure, identify the exact stage and sanitised error. The plugin requests Moodle’s extra resources and 300 seconds; hosting limits still apply and not every volume is guaranteed.
+
+<a id="b3-06"></a>
+### B3-06 — Continue browsing in the same session
+
+1. Open two Moodle tabs in the same browser and account, using **the same ordinary session**. Check that the dashboard responds before starting.
+2. Start the long B3-05 export in the first tab. While it is generating, open the dashboard or another course in the second tab.
+3. After generation, repeat during transfer of a ZIP large enough to observe the download.
+
+**Expected:** the second tab no longer waits for generation/transfer to finish because of Flat Archive’s session lock. High server load can still slow pages down. An instantaneous export cannot demonstrate concurrency: record “Not tested” for that check.
+
+**Report:** browsing during generation and during transfer separately, observed waiting time, and whether waiting ends exactly when export completes. If Moodle slows down, also compare with a private session or another account to distinguish session locking from general server load.
+
+<a id="b3-07"></a>
+### B3-07 — Display and preserve generation time
+
+1. Generate an archive and roughly time the wait until confirmation, excluding ZIP transfer.
+2. On “Archive generated”, record the ZIP size and **generation time** in the success message. The main heading remains short; duration belongs in the message.
+3. Refresh the page, switch between English/French if installed, and download the ZIP again.
+
+**Expected:** size and duration are displayed. Duration covers generation and compression, not time spent on the confirmation page or downloading. It rounds up to whole seconds and may differ from browser timing because of network steps. Refreshing/changing language preserves the recorded duration and ZIP; only labels and duration formatting change. Archived contents retain their export language.
+
+**Report:** before/after message, approximate measured time and any language or unintended-regeneration problem.
+
+<a id="b3-08"></a>
+### B3-08 — Preserve download protections
+
+1. Download the same archive twice within one hour of completed generation, using the same session. Compare the files (SHA-256 if a suitable tool is available).
+2. In a private window, authenticate separately with the same account, then open that archive’s confirmation link. Do not publish the link in your feedback.
+3. In the original session, retry more than one hour after completed generation without starting a new export. This step may be checked later and should be reported separately.
+
+**Expected:** authorised downloads return the same ZIP; another session cannot retrieve it even using the same account. After expiry, the old link is refused. Refreshing, changing language or downloading does not extend the deadline. Access expiry does not imply immediate deletion of temporary server files.
+
+<a id="b3-09"></a>
+### B3-09 — View the result offline
+
+1. Fully extract an archive from the previous journeys, disconnect and open `index.html`.
+2. Browse exported subsections, activities, settings, grades and reports; check return links to the index.
+3. Open local images/attachments, including pseudonym-renamed files. Check institutional styling and some common formulas if present in the course.
+
+**Expected:** only `index.html` and `resources/` are at the root; local pages, styles and files work without Moodle. Contents remain static and activities cannot be replayed. External destinations and remote media may need Internet. Report unresolved double-bracket translation markers or broken local links.
+
+## Regression checks to run on beta.3
+
+These cases originated in earlier reports, but **all must be tested on build 2026120203**. They are not instructions to install beta.2.
+
+| Case | Action on beta.3 | Expected result |
+|---|---|---|
+| R-01 — Lesson, #1 | Export a Lesson without a description, with/without Settings. Reuse an existing `NULL`-description reproduction fixture if available; do not directly alter a production database. | No failure due to empty/`NULL` description. |
+| R-02 — Restrictions, #2 | Export section/activity settings with multiple AND/OR conditions. | Readable conditions and preserved groupings, with no type exception. |
+| R-03 — Database, #3 | Export an empty activity, then one with records, using empty list/single templates and CSS; reuse a `NULL` fixture if available. Repeat with/without Settings. | Successful export, readable fallback and working local links. |
+| R-04 — Categories, #4 | Export settings for a course inside nested categories. | Complete root-to-course category path. |
+| R-05 — Essay/Compilatio, #5 | On an already equipped site, export a Quiz containing an Essay, response and attachment with Compilatio enabled. Otherwise mark the Compilatio case “Not applicable” and check native Essay rendering. | No usage-ID-0 error; authorised responses, files and comments preserved; Compilatio settings unchanged. Its reports/scores are not exported. |
+| R-06 — LaTeX, #6 | Export inline/display formulas in a Page, text/media area and description, with/without Settings; inspect offline. | Supported notation becomes static MathML; other notation retains its full source with a notice. See [math scope](MATH.md). |
+
+**Validation status:** pseudonyms and a 1,001-participant export on Moodle 5.3 were manually confirmed using the preparatory fix. Concurrent browsing and displayed duration still need confirmation on testers’ sites with the released build. Passing automated tests does not replace these site checks. Real Compilatio validation remains pending in [issue #5](https://github.com/edunover/moodle-local_flatarchive/issues/5); automated tests simulate this integration. Feedback on original formulas is welcome in [issue #6](https://github.com/edunover/moodle-local_flatarchive/issues/6).
+
+## Additional general checks
+
+These checks complement B3-01 to B3-09. Use the same statuses and identify the activity types actually checked.
 
 | Case | Action | Expected result |
 |---|---|---|
@@ -76,11 +192,15 @@ Plugin version/build:
 Moodle / PHP / browser:
 Theme / course format / relevant plugins:
 Role and specific permissions (no personal identifiers):
-Test case and status (Pass / Fail / Not tested):
+Journey identifier (B3-01 to B3-09 or R-01 to R-06):
+Status (Pass / Fail / Not tested / Not applicable) and reason:
+Settings / Participants / Grades / Reports options:
 Reproduction steps using dummy data:
 Expected result:
 Observed result:
-Export duration / ZIP size / approximate course volume:
+Displayed duration / approximate observed duration / ZIP size:
+Participant / activity / result counts / group scope:
+B3-06: browsing during generation / during transfer:
 Error message with personal data and secrets removed:
 ```
 
